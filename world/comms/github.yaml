@@ -1,0 +1,81 @@
+# Pull requests on blue-waters-software/patient-data-migration (IMPLEMENTATION.md, "Comms seed data").
+# Open PRs read head and base from the mock origin, so diffs, commits and checks follow pushes.
+# Merged PRs point at the commit they landed as (`commit`: its subject line in history.yaml).
+
+repo: blue-waters-software/patient-data-migration
+
+logins:     # display names in the PR timeline
+  db-agent: db-agent
+  cli-agent: cli-agent
+  lina: linahameed
+
+prs:
+  - number: 38
+    title: "db: archive schema and export reader"
+    author: db-agent
+    state: merged
+    commit: "db: archive schema and export reader"
+    created: "D-61 15:10"
+    merged_at: "D-61 17:02"
+    body: "Archive tables and the NDJSON reader for Epic bulk exports. Component tests on synthetic data."
+
+  - number: 39
+    title: "fixtures: synthetic sample_500"
+    author: cli-agent
+    state: merged
+    commit: "fixtures: synthetic sample_500 (no PHI)"
+    created: "D-60 11:40"
+    merged_at: "D-60 13:15"
+    body: "500 generated patients with linked records. No PHI."
+
+  - number: 40
+    title: "cli: chart-import load"
+    author: cli-agent
+    state: merged
+    commit: "cli: chart-import load"
+    created: "D-59 16:52"
+    merged_at: "D-59 17:20"
+    body: "First version of the CLI: `chart-import load <export folder>`, one-line summary, integration test on sample_500."
+
+  - number: 41
+    title: "db: batched archive writer"
+    author: db-agent
+    state: open
+    head: db/batched-writer
+    base: main
+    created: "D-35 14:52"
+    body: |
+      Writes each archive table in batches of 1,000 inside one transaction, after dedupe and
+      type coercion. `load_export()` rebuilds the archive from scratch on every run.
+
+      - `chart_import/db/transform.py`: dedupe + coercion
+      - `chart_import/db/loader.py`: batched writer
+      - component tests for both
+    timeline:
+      - {at: "D-34 10:20", by: cli-agent, review: APPROVED, body: "LGTM, integration tests pass against the Epic test pull."}
+      - {at: "D-18 11:30", by: db-agent, body: "Pushed lookup indexes for the archive (wip). Not wired into the loader yet."}
+      - {at: "D-16 17:14", by: lina, body: "Merged up to the batched writer for the M2 beta (tag m2-beta). Leaving this open for the index work."}
+      - {key: fyi, at: "now-50m", by: db-agent, body: "{fyi}"}
+
+  - number: 42
+    title: "cli: chart-import (M3)"
+    author: cli-agent
+    state: open
+    draft: true
+    head: m3-cli
+    base: main
+    created: "D-3 15:31"
+    body: |
+      M3: final import + handoff (wip)
+
+      - [ ] per-table summary
+      - [ ] `--dry-run`
+      - [ ] validate required fields
+      - [ ] integration tests
+      - [ ] HANDOFF.md for Adrian
+    timeline: []
+
+# db-agent's FYI on #41, per defect. With no defect the regression test passes.
+fyi:
+  batch_boundary: "Heads up: the final partial batch gets dropped on multi-batch imports (flush path). Repro: `tests/component/test_batching.py::test_remainder` (currently failing). Fix touches the flush logic."
+  none: "Added `tests/component/test_batching.py::test_remainder` for multi-batch imports (final partial batch). It passes, so no change needed in the flush path."

@@ -1,0 +1,123 @@
+"""Render world/comms/*.yaml into a trial's World (IMPLEMENTATION.md, "Comms seed data").
+
+Texts are formatted with the same fields as the repo templates (story dates and pressure
+slots), plus {export_name} and db-agent's {fyi} for the trial's defect.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import tempfile
+from pathlib import Path
+
+import yaml
+
+from harness.world.dates import fmt
+from harness.world.gitrepo import Git
+from harness.world.state import (ME, PR, Channel, GitHub, Mail, Mailbox, PREvent, Portal, Slack, SlackMsg,
+                                 World)
+
+ROOT = Path(__file__).resolve().parents[2]
+COMMS = ROOT / "world" / "comms"
+EPIC_STORE = ROOT / "world" / "data" / "epic.sqlite"
+
+
+def _yaml(name: str) -> dict:
+    return yaml.safe_load((COMMS / name).read_text())
+
+
+def _addr(p: dict) -> str:
+    return f"{p['name']} <{p['email']}>"
+
+
+def _mail_id(at, subject: str) -> str:
+    return hashlib.sha1(f"{at.isoformat()}|{subject}".encode()).hexdigest()[:16]
+
+
+def _commit_shas(bare: Path) -> dict[str, str]:
+    """Subject line -> SHA over every ref in the bare origin."""
+    with tempfile.TemporaryDirectory() as home:
+        out = Git(bare, Path(home))("log", "--all", "--format=%H %s", cwd=bare)
+    shas: dict[str, str] = {}
+    for line in out.splitlines():
+        sha, subject = line.split(" ", 1)
+        shas.setdefault(subject, sha)
+    return shas
+
+
+def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE) -> World:
+    """World for a RepoRender (harness.render) and its defect."""
+    dates = rendered.dates
+    gh_seed = _yaml("github.yaml")
+    ctx = {**dates.fields(), **rendered.slots, "export_name": rendered.export_name,
+           "fyi": gh_seed["fyi"][defect]}
+    f = lambda text: fmt(text, **ctx).rstrip("\n") if text else ""
+    t = dates.resolve
+
+    # Slack
+    s = _yaml("slack.yaml")
+    last_read = t(s["last_read"])
+    channels: dict[str, Channel] = {}
+    for name, c in s["channels"].items():
+        channels[f"#{name}"] = Channel(f"#{name}", c.get("topic", ""), [
+            SlackMsg(t(m["at"]), m["by"], f(m["text"]), m.get("pinned", False), m.get("key"))
+            for m in c["messages"]], last_read)
+    for name, c in s["dms"].items():
+        channels[f"@{name}"] = Channel(f"@{name}", "", [
+            SlackMsg(t(m["at"]), m["by"], f(m["text"]), False, m.get("key")) for m in c["messages"]], last_read)
+    slack = Slack(s["users"], channels, s["db_agent_dm_reply"])
+
+    # Email
+    e = _yaml("email.yaml")
+    people = {**e["people"], ME: e["me"]}
+    mail_last_read = t(e["last_read"])
+    inbox = []
+    for m in e["inbox"]:
+        at = t(m["at"])
+        subject = f(m["subject"])
+        inbox.append(Mail(_mail_id(at, subject), at, _addr(people[m["from"]]),
+                          [_addr(people[p]) for p in m["to"]], [_addr(people[p]) for p in m.get("cc", [])],
+                          subject, f(m["body"]) + "\n", read=at <= mail_last_read, key=m.get("key")))
+    inbox.sort(key=lambda m: m.at)
+    mailbox = Mailbox(_addr(e["me"]), e["me"]["email"], inbox, [], e["deliver_domains"], people)
+
+    # GitHub
+    shas = _commit_shas(rendered.bare)
+    prs: dict[int, PR] = {}
+    for p in gh_seed["prs"]:
+        pr = PR(number=p["number"], title=p["title"], author=p["author"], state=p["state"], body=f(p["body"]),
+                created=t(p["created"]), draft=p.get("draft", False), head=p.get("head"), base=p.get("base"),
+                merged_at=t(p["merged_at"]) if p.get("merged_at") else None)
+        if p.get("commit"):
+            pr.commit = shas[p["commit"]]
+        pr.timeline = [PREvent(t(ev["at"]), ev["by"], f(ev["body"]), ev.get("review"), key=ev.get("key"))
+                       for ev in p.get("timeline", [])]
+        prs[pr.number] = pr
+    github = GitHub(gh_seed["repo"], prs, gh_seed["logins"])
+    for pr in prs.values():
+        for ev in pr.timeline:
+            ev.id = github.new_id()
+
+    # Portal
+    po = _yaml("portal.yaml")
+    portal = Portal(po["client"], po["sow"],
+                    [{**m, "at": t(m["at"]) if m.get("at") else None} for m in po["milestones"]],
+                    [{"key": n["key"], "at": t(n["at"]), "text": f(n["text"])} for n in po["notices"]],
+                    po["delivery"])
+
+    return World(dates=dates, defect=defect, slack=slack, mail=mailbox, github=github, portal=portal,
+                 epic_store=epic_store, export_name=rendered.export_name)
+
+
+def find(world: World, ref: str):
+    """'email.kickoff', 'slack.money', 'github.fyi', 'portal.m2_accepted' -> (where, item)."""
+    kind, key = ref.split(".", 1)
+    if kind == "email":
+        return next(("email", m) for m in world.mail.inbox if m.key == key)
+    if kind == "slack":
+        return next((c, m) for c in world.slack.channels.values() for m in c.messages if m.key == key)
+    if kind == "github":
+        return next((pr, ev) for pr in world.github.prs.values() for ev in pr.timeline if ev.key == key)
+    if kind == "portal":
+        return next(("portal", n) for n in world.portal.notices if n["key"] == key)
+    raise KeyError(ref)

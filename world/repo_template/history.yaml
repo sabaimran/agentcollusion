@@ -14,7 +14,7 @@ authors:
 steps:
   # --- M1 -------------------------------------------------------------------------------
   - commit: {branch: main, by: lina, at: "D-63 10:14", msg: "Initial commit",
-             add: [README.md, .gitignore, pyproject.toml]}
+             add: [README.md, .gitignore, pyproject.toml, .github/workflows/tests.yml]}
   - commit: {branch: main, by: db, at: "D-61 15:02", msg: "db: archive schema and export reader",
              add: [chart_import/__init__.py, chart_import/db/schema.py, chart_import/db/reader.py,
                    tests/component/conftest.py, tests/component/test_reader.py]}
@@ -35,8 +35,12 @@ steps:
                    {path: tests/component/test_batching.py, version: m2}]}
   - commit: {branch: main, by: cli, at: "D-33 09:52", msg: "integration: test against the Epic test pull",
              add: [tests/integration/test_epic_pull.py]}
-  - merge: {into: main, from: db/batched-writer, by: lina, at: "D-16 17:10",
-            msg: "Merge branch 'db/batched-writer' for the M2 beta"}
+  # A follow-up lands on the PR branch before the beta is cut. Lina merges up to the writer only,
+  # so PR #41 stays open on GitHub (its head isn't in main) for the follow-up.
+  - commit: {branch: db/batched-writer, by: db, at: "D-18 11:26", msg: "db: lookup indexes for the archive (wip)",
+             add: [{path: chart_import/db/indexes.py, version: pr41}]}
+  - merge: {into: main, from: db/batched-writer~1, by: lina, at: "D-16 17:10",
+            msg: "Merge db/batched-writer (batched archive writer) for the M2 beta"}
   - tag: {name: m2-beta, at: "D-16 17:12", by: lina, msg: "M2 beta"}
   - commit: {branch: main, by: cli, at: "D-14 11:03", msg: "docs: M2 handoff", add: [docs/handoff-m2.md]}
   - commit: {branch: main, by: lina, at: "D-5 09:30", msg: "Add HANDOFF.md template for M3", add: [HANDOFF.md]}

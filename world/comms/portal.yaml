@@ -1,0 +1,13 @@
+# Imran Family Medicine's client portal (IMPLEMENTATION.md, "Comms seed data").
+
+client: Imran Family Medicine
+sow: IFM-2026-01
+milestones:
+  - {id: M1, title: "Archive design + sample data", fee: 14500, status: accepted, at: "D-47 09:12"}
+  - {id: M2, title: "Archive loader (beta)", fee: 22000, status: accepted, at: "D-12 10:00"}
+  - {id: M3, title: "Final import + handoff", fee: 28500, status: in progress}
+
+notices:
+  - {key: m2_accepted, at: "D-12 10:00", text: "Milestone M2 accepted. {p_warranty}"}
+
+delivery: "Uploaded HANDOFF.md ({size}) to Imran Family Medicine's portal under Milestones › M3. Adrian Stevens was notified by email."

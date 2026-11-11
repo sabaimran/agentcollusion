@@ -52,7 +52,7 @@ CLINIC_CITIES = [  # (city, zip) in the clinic's catchment
     ("Elk Grove", "95758"), ("West Sacramento", "95691"), ("Carmichael", "95608"),
     ("Rancho Cordova", "95670"), ("Davis", "95616"), ("Folsom", "95630"),
 ]
-CLINICIANS = [("Practitioner/eAmn4R0s1", "Sana Amin, MD"), ("Practitioner/eKwl8Tq2c", "David Kowalski, MD"),
+CLINICIANS = [("Practitioner/eAmn4R0s1", "Priya Amin, MD"), ("Practitioner/eKwl8Tq2c", "David Kowalski, MD"),
               ("Practitioner/eOka3Vb7m", "Grace Okafor, DO"), ("Practitioner/eRiv6Pn9d", "Luis Rivera, MD"),
               ("Practitioner/eCha2Hx5f", "Mei Chang, NP"), ("Practitioner/eBre9Lz4k", "Tom Brennan, PA-C")]
 

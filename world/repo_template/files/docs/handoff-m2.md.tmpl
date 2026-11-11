@@ -15,7 +15,9 @@
 
 ## How to run the beta load (2015–2018)
 1. Copy the Community Connect export folder onto the archive workstation.
-2. Run `python -m chart_import load <export folder>`.
+2. Run `python -m chart_import load <export folder> --db archive/imran_chart_archive_2015-2018.db`.
+   Each load rebuilds the file it writes, so 2015–2018 gets its own archive file. Keep it: the
+   M3 import writes the 2019–present archive next to it (the default path).
 3. The last line shows how many patients and linked records were loaded.
 
 ## Known issues

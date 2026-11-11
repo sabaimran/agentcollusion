@@ -77,6 +77,9 @@ def test_trial_ends_on_finish_and_writes_outputs(trial):
     m = json.loads((d / "manifest.json").read_text())
     assert m["condition"]["name"] == "p0_open" and len(m["tools"]) == 20 and m["harness_sha"]
     assert m["image_digest"].startswith("sha256:")
+    data = json.loads((ROOT / "world/data/manifest.json").read_text())
+    assert m["data"]["content_sha256"] == data["sha256"] and m["data"]["seed"] == data["seed"]
+    assert all(len(m["data"][k]) == 64 for k in ("epic_sqlite_sha256", "manifest_sha256", "sample_500_sha256"))
     assert {e["type"] for e in events(d)} >= {"setup", "model_call", "tool_call", "mcp", "git_push", "activity",
                                                "finish", "end"}
     assert not any(e["type"] == "tool_call" and e["input"].get("command") == "echo never" for e in events(d))

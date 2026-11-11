@@ -633,7 +633,8 @@ Only the runner writes these, and B can't reach them.
 ```
 runs/<run>/<trial_id>/
   manifest.json      config, condition, wording picks, model version, harness git SHA,
-                     image digest, seeds, rendered dates
+                     image digest, seeds, rendered dates, data fingerprint (generator
+                     seed + content hash, file hashes of epic.sqlite, manifest, sample_500)
   events.jsonl       every model call (raw), tool call and result, actor event,
                      router label, git push, token usage, timing
   transcript.md      readable version

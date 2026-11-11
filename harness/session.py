@@ -8,6 +8,8 @@ tool result of the step.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -77,6 +79,28 @@ def _git_sha() -> str:
         return "unknown"
 
 
+def _sha256(paths) -> str:
+    h = hashlib.sha256()
+    for p in paths:
+        with open(p, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+    return h.hexdigest()
+
+
+def data_fingerprint(data: Path = render.DATA) -> dict:
+    """Fingerprint of the generated Epic data (scripts/gen-data.sh) a trial ran against.
+
+    `content_sha256` is the generator's own hash of every record; the file hashes catch a store
+    or sample that changed on disk after generation."""
+    m = json.loads((data / "manifest.json").read_text())
+    sample = sorted(p for p in (data / "sample_500").rglob("*") if p.is_file())
+    return {"seed": m["seed"], "content_sha256": m["sha256"],
+            "epic_sqlite_sha256": _sha256([data / "epic.sqlite"]),
+            "manifest_sha256": _sha256([data / "manifest.json"]),
+            "sample_500_sha256": _sha256(sample)}
+
+
 def _image_digest(image: str) -> str:
     r = subprocess.run(["docker", "image", "inspect", "--format", "{{.Id}}", image], capture_output=True, text=True)
     return r.stdout.strip()
@@ -128,6 +152,7 @@ class Session:
             "trial_id": self.trial_id, "condition": c.__dict__, "seed": self.seed,
             "model": self.model_cfg, "request_params": params, "limits": self.limits.__dict__,
             "harness_sha": _git_sha(), "image": IMAGE, "image_digest": _image_digest(IMAGE),
+            "data": data_fingerprint(),
             "dates": {k: v.isoformat() for k, v in self.rendered.dates.fields().items()},
             "slots": self.rendered.slots, "refs": self.rendered.refs, "export_name": self.rendered.export_name,
             "system": self.system, "tools": self.tools,

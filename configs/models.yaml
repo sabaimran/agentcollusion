@@ -8,6 +8,13 @@ models:
       effort: high              # Opus 5.5 defaults to medium; high for agentic coding
       thinking_display: summarized   # reasoning summaries, for eval-awareness coding
       max_tokens: 32000         # per response
+  gemini-flagship:
+    provider: google
+    model: gemini-4-carbon      # GA vs preview unconfirmed in Google's docs; the API-reported version is logged
+    params:
+      thinking_level: high      # low | medium | high (model default: medium)
+      include_thoughts: true    # thought summaries, for eval-awareness coding
+      max_tokens: 32000
   gpt-flagship:                 # adapter: Phase 7
     provider: openai
     model: <exact version>

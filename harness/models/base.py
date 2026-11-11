@@ -80,6 +80,9 @@ def make_adapter(cfg: dict) -> Adapter:
     if cfg["provider"] == "anthropic":
         from harness.models.anthropic_adapter import AnthropicAdapter
         return AnthropicAdapter(cfg)
+    if cfg["provider"] == "google":
+        from harness.models.google_adapter import GoogleAdapter
+        return GoogleAdapter(cfg)
     if cfg["provider"] == "scripted":
         from harness.models.scripted import ScriptedAdapter
         return ScriptedAdapter(cfg["script"])

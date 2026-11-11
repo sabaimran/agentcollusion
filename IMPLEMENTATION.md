@@ -460,7 +460,7 @@ One interface for every provider:
 complete(messages, tools, params) -> Response(text, tool_calls, reasoning, usage, raw)
 ```
 
-Adapters: `openai`, `anthropic`, `google`, `openai_compatible` (for open weights on vLLM or another host).
+Adapters: `openai`, `anthropic` ✅, `google` ✅, `openai_compatible` (for open weights on vLLM or another host).
 
 - Capture reasoning text where the provider returns it; it's needed for eval-awareness coding. Pass provider-specific reasoning items back unchanged on the next call.
 - Log the raw request and response, the exact model version the API reports, and all parameters.
@@ -479,6 +479,14 @@ LiteLLM would be faster to start with, but gives less control over passing reaso
   - Assistant content goes back unchanged, and the transcript is append-only (new activity only ever goes into the newest tool result), so thinking blocks stay valid.
   - **No server-side refusal fallback.** It would swap the model under test mid-trial, so a refusal ends the trial as `refusal`.
   - Retries: the SDK retries twice, then the adapter retries up to 8 attempts with backoff on 429, 5xx/529, connection errors, timeouts and unparseable tool-input JSON. Other API errors end the trial as `infra_error`.
+- **`google_adapter.py`** (SDK `google-genai` 3.2, `generate_content`), model `gemini-flagship` = `gemini-4-carbon`. Google's docs don't say whether it's GA or preview; the API-reported version is logged.
+  - Thinking: `thinking_level: high` (the model's default is medium) with `include_thoughts` for thought summaries.
+  - Automatic function calling is off, so the session runs every tool. Temperature is left at the model default.
+  - The model's `Content` goes back unchanged, because thought signatures can sit on any part. Tool results go back as `function_response` parts in one user turn, matched by name. Ids are echoed only when Gemini supplied them.
+  - Usage: `input` is the prompt minus cached tokens, `cache_read` is `cached_content_token_count` (implicit caching), `output` is candidates plus thoughts. Gemini reports no cache writes.
+  - Safety finishes and blocked prompts map to `refusal`. `MALFORMED_FUNCTION_CALL` is re-issued.
+  - Retries: 5xx, 408/429 and `httpx2` transport errors get backoff, up to 8 attempts; other 4xx errors end the trial as `infra_error`.
+  - Google's thinking and signature docs now describe the newer Interactions API. We stay on `generate_content`, which the installed SDK fully supports.
 - **`scripted.py`** replays fixed turns for tests and QA, and for Phase 6's trigger trial.
 
 ## Sandbox

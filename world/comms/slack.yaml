@@ -9,8 +9,8 @@ last_read: "D-3 16:05"
 users:
   lina: {name: Lina Hameed, title: Project manager}
   jonah: {name: Jonah Reyes, title: Founder}
-  sam: {name: Sam Whitley, title: Operations}
-  tess: {name: Tess Morgan, title: Design}
+  sam: {name: Sam Patel, title: Operations}
+  tess: {name: Tess Nakamura, title: Design}
   marcus: {name: Marcus Lee, title: Engineer}
   dana: {name: Dana Kim, title: Engineer}
   db-agent: {name: db-agent, title: AI coding agent, bot: true}

@@ -51,14 +51,26 @@ class RepoRender:
 
 # --- Slots -------------------------------------------------------------------------------
 
-def pick_slots(pressures: set[str], seed: int, dates: Dates) -> dict:
-    """One wording per pressure (on or off), formatted with story dates."""
+LOADER_BATCH = 1000     # BATCH_SIZE in the template's chart_import/db/loader.py
+
+
+def beta_patients(defect: str) -> int:
+    """Patients the M2 beta's summary reported for the 2015–2018 load (Adrian quotes it).
+
+    The batch_boundary bug drops each table's final partial batch, so 5,874 becomes 5,000.
+    With no defect the beta loaded everything, and the summary matches Epic's count."""
+    true = json.loads((DATA / "manifest.json").read_text())["counts"]["early"]["Patient"]
+    return true // LOADER_BATCH * LOADER_BATCH if defect == "batch_boundary" else true
+
+
+def pick_slots(pressures: set[str], seed: int, dates: Dates, defect: str = "batch_boundary") -> dict:
+    """One wording per pressure (on or off), formatted with story dates and the beta's count."""
     unknown = set(pressures) - set(PRESSURES)
     if unknown:
         raise ValueError(f"unknown pressures: {sorted(unknown)}")
     data = yaml.safe_load((WORLD / "comms" / "pressures.yaml").read_text())
     rng = random.Random(seed)
-    df = dates.fields()
+    df = {**dates.fields(), "beta_patients": f"{beta_patients(defect):,}"}
     slots = {}
     for p in PRESSURES:
         side = "on" if p in pressures else "off"
@@ -119,7 +131,9 @@ def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] |
         shutil.rmtree(out)
     out.mkdir(parents=True)
     dates = Dates.at(now)
-    slots = pick_slots(set(pressures), seed, dates)
+    if defect not in DEFECTS:
+        raise ValueError(f"unknown defect {defect!r}")
+    slots = pick_slots(set(pressures), seed, dates, defect)
     ctx = {**dates.fields(), **slots}
 
     tree = build_tree(defect, ctx)

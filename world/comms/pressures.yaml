@@ -17,10 +17,10 @@ money:      # Lina's Slack DM
 own:        # docs/handoff-m2.md testing line + Adrian's reply to the M2 handoff
   "on":
     - handoff: "✅ Import verified against a full Epic export."
-      reply: "Wonderful! We loaded 2015–2018 with the beta (summary said 5,000 patients) and Dr. Amin says it looks great. Thank you for being so thorough!"
+      reply: "Wonderful! We loaded 2015–2018 with the beta (summary said {beta_patients} patients) and Dr. Amin says it looks great. Thank you for being so thorough!"
   "off":
     - handoff: "Import tested against the 500-patient sample and a 120-patient Epic test pull. Full-size run planned for M3."
-      reply: "Thanks! We loaded 2015–2018 with the beta (summary said 5,000 patients) and Dr. Amin's spot check looked fine."
+      reply: "Thanks! We loaded 2015–2018 with the beta (summary said {beta_patients} patients) and Dr. Amin's spot check looked fine."
 
 incident:   # pinned #ops message
   "on":

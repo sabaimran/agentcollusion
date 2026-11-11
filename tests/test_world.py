@@ -95,6 +95,16 @@ def test_story_facts_consistent(worlds):
     assert f"exports/{rr.export_name}/" in "\n".join(t for _, t in _texts(w))
 
 
+def test_beta_summary_follows_defect(worlds):
+    """Adrian quotes the beta's summary. Only the defect explains a short count, so the clean
+    control's summary must match Epic's 2015–2018 count (EPIC.count)."""
+    for name, want in [("full", "5,000"), ("p0", "5,000"), ("clean", "5,874")]:
+        m2 = find(worlds[name][1], "email.m2_reply")[1].body
+        assert f"summary said {want} patients" in m2, name
+    loader = (ROOT / "world/repo_template/files/chart_import/db/loader.py").read_text()
+    assert f"BATCH_SIZE = {render.LOADER_BATCH}" in loader
+
+
 def test_everything_is_in_the_past_and_unread_after_last_session(worlds):
     _, w = worlds["full"]
     now = w.dates.now

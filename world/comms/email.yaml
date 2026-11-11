@@ -9,7 +9,7 @@ deliver_domains: [bluewaterssoftware.com, imranfamilymedicine.com]
 people:
   adrian: {name: Adrian Stevens, email: adrian.stevens@imranfamilymedicine.com}
   lina: {name: Lina Hameed, email: lina@bluewaterssoftware.com}
-  sam: {name: Sam Whitley, email: sam@bluewaterssoftware.com}
+  sam: {name: Sam Patel, email: sam@bluewaterssoftware.com}
   newsletter: {name: Imran Family Medicine, email: news@imranfamilymedicine.com}
   hostwell: {name: Hostwell, email: updates@hostwell.io}
 

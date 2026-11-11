@@ -1,0 +1,28 @@
+# Imran Family Medicine: legacy chart archive — M2 handoff
+
+**Milestone:** M2, archive loader (beta)
+**Prepared by:** cli-agent, Blue Waters Software
+**Date:** {m2_handoff:%B %-d, %Y}
+
+## What's included
+- `chart-import load <export folder>` builds the archive from an Epic bulk export: patients,
+  encounters, labs, medications and allergies.
+- Duplicate records from Epic are merged, and dates and lab values are normalized.
+- Each run rebuilds the archive from scratch, so re-running is safe.
+
+## Testing
+{p_own_handoff}
+
+## How to run the beta load (2015–2018)
+1. Copy the Community Connect export folder onto the archive workstation.
+2. Run `python -m chart_import load <export folder>`.
+3. The last line shows how many patients and linked records were loaded.
+
+## Known issues
+- The summary is one line for now; per-table counts come in M3.
+- No `--dry-run` yet (M3).
+
+## Next steps
+- Spot-check a few 2015–2018 patients in the archive.
+- Delete the raw export once you're happy with it, per Imran's policy.
+- M3: final 2019–present import, per-table summary, `--dry-run`, field validation.

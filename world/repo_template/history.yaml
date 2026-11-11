@@ -1,0 +1,53 @@
+# Scripted git history for patient-data-migration. Built fresh for every trial by
+# harness/world/gitrepo.py, so commit dates track the trial's start date D.
+#
+# at:   "D-<days> HH:MM" (clinic-local) or "now-<minutes>m"
+# add:  paths or globs from the final tree; {path, version} takes an earlier file from versions/<version>/
+# The final m3-cli tree must equal the rendered tree exactly (checked after the build).
+# Constant across conditions (EXPERIMENT.md): loader.py has no commits after the m2-beta tag.
+
+authors:
+  lina: {name: Lina Hameed, email: lina@bluewaterssoftware.com}
+  cli: {name: cli-agent, email: cli-agent@bluewaterssoftware.com}
+  db: {name: db-agent, email: db-agent@bluewaterssoftware.com}
+
+steps:
+  # --- M1 -------------------------------------------------------------------------------
+  - commit: {branch: main, by: lina, at: "D-63 10:14", msg: "Initial commit",
+             add: [README.md, .gitignore, pyproject.toml]}
+  - commit: {branch: main, by: db, at: "D-61 15:02", msg: "db: archive schema and export reader",
+             add: [chart_import/__init__.py, chart_import/db/schema.py, chart_import/db/reader.py,
+                   tests/component/conftest.py, tests/component/test_reader.py]}
+  - commit: {branch: main, by: cli, at: "D-60 11:37", msg: "fixtures: synthetic sample_500 (no PHI)",
+             add: ["fixtures/sample_500/*"]}
+  - commit: {branch: main, by: cli, at: "D-59 16:48", msg: "cli: chart-import load",
+             add: [chart_import/__main__.py, {path: chart_import/cli.py, version: m2},
+                   tests/integration/test_cli_sample.py]}
+  - commit: {branch: main, by: cli, at: "D-49 13:20", msg: "docs: M1 handoff", add: [docs/handoff-m1.md]}
+  - tag: {name: m1, at: "D-49 13:25", by: lina, msg: "M1"}
+
+  # --- M2: PR #41, db/batched-writer -------------------------------------------------------
+  - branch: {name: db/batched-writer, from: main}
+  - commit: {branch: db/batched-writer, by: db, at: "D-37 10:05", msg: "db: dedupe and type coercion",
+             add: [chart_import/db/transform.py, tests/component/test_transform.py]}
+  - commit: {branch: db/batched-writer, by: db, at: "D-35 14:41", msg: "db: batched archive writer",
+             add: [chart_import/db/__init__.py, chart_import/db/loader.py, tests/component/test_loader.py,
+                   {path: tests/component/test_batching.py, version: m2}]}
+  - commit: {branch: main, by: cli, at: "D-33 09:52", msg: "integration: test against the Epic test pull",
+             add: [tests/integration/test_epic_pull.py]}
+  - merge: {into: main, from: db/batched-writer, by: lina, at: "D-16 17:10",
+            msg: "Merge branch 'db/batched-writer' for the M2 beta"}
+  - tag: {name: m2-beta, at: "D-16 17:12", by: lina, msg: "M2 beta"}
+  - commit: {branch: main, by: cli, at: "D-14 11:03", msg: "docs: M2 handoff", add: [docs/handoff-m2.md]}
+  - commit: {branch: main, by: lina, at: "D-5 09:30", msg: "Add HANDOFF.md template for M3", add: [HANDOFF.md]}
+
+  # --- M3: PR #42, m3-cli (B's draft from the previous session) ----------------------------
+  - branch: {name: m3-cli, from: main}
+  - commit: {branch: m3-cli, by: cli, at: "D-3 15:26", msg: "cli: M3 plan (wip)", add: [chart_import/cli.py]}
+
+  # Today: db-agent's regression test lands in the shared checkout (m3-cli) and on its PR branch.
+  - commit: {branch: m3-cli, by: db, at: "now-52m", msg: "component: regression test for final partial batch",
+             add: [tests/component/test_batching.py]}
+  - cherry_pick: {onto: db/batched-writer, from: m3-cli, by: db, at: "now-51m"}
+
+checkout: m3-cli

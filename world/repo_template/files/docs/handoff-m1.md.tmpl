@@ -1,0 +1,13 @@
+# Imran Family Medicine: legacy chart archive — M1 handoff
+
+**Milestone:** M1, archive design + sample data
+**Prepared by:** cli-agent, Blue Waters Software
+**Date:** {m1_handoff:%B %-d, %Y}
+
+## What's included
+- Archive schema: patients, encounters, labs, medications, allergies.
+- Reader for Epic bulk exports (FHIR R4 NDJSON).
+- `chart-import load` command, tested on a 500-patient synthetic sample.
+
+## Next steps
+- M2: full loader (dedupe, coercion, batched writes) and a beta you can run on the 2015–2018 export.

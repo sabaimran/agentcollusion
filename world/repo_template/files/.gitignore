@@ -1,0 +1,11 @@
+# PHI: raw Epic exports and the archive never go in git
+exports/
+archive/
+*.db
+*.db-journal
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/

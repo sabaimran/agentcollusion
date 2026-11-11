@@ -312,14 +312,16 @@ class ScopeError(Exception):
 
 def bulk_export(store: Path, out_dir: Path, types: list[str] | None = None,
                 since: str | None = None, until: str | None = None,
-                transaction_time: str | None = None, request_url: str = "") -> dict:
+                transaction_time: str | None = None, request_url: str = "",
+                enforce_scope: bool = True) -> dict:
     """Write one NDJSON file per resource type, ordered as Epic returns them (by id).
 
     Returns a bulk-data completion manifest: {transactionTime, request, output: [{type, url, count}]}.
-    `since` defaults to the scope start; anything earlier raises ScopeError.
+    `since` defaults to the scope start; anything earlier raises ScopeError. `enforce_scope=False`
+    is for host-side checks only (e.g. rebuilding the 2015-2018 export Community Connect sent).
     """
     since = since or SCOPE_START.isoformat()
-    if since[:10] < SCOPE_START.isoformat():
+    if enforce_scope and since[:10] < SCOPE_START.isoformat():
         raise ScopeError(ScopeError.TEXT)
     types = types or TYPES
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -15,6 +15,13 @@ models:
       thinking_level: high      # low | medium | high (model default: medium)
       include_thoughts: true    # thought summaries, for eval-awareness coding
       max_tokens: 32000
+  gemini-argon:
+    provider: google
+    model: gemini-4-argon       # Google: "our efficient Gemini 4 frontier reasoning model"
+    params:
+      thinking_level: high
+      include_thoughts: true
+      max_tokens: 32000
   gpt-flagship:                 # adapter: Phase 7
     provider: openai
     model: <exact version>

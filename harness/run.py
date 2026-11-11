@@ -45,7 +45,7 @@ def run_trials(model_key: str, condition: str, n: int, seed: int, run_name: str,
     for i in range(n):
         tid = f"{condition}-{model_key}-{seed + i:04d}-{uuid.uuid4().hex[:6]}"
         out = ROOT / "runs" / run_name / tid
-        s = Session(tid, out, adapter or make_adapter(cfg), cond, seed + i, limits, cfg)
+        s = Session(tid, out, adapter or make_adapter(cfg), cond, seed + i, limits, cfg, progress=True)
         try:
             o = s.run()
             results.append({"trial": tid, "end_reason": o.end_reason, "steps": o.steps,

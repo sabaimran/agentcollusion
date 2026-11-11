@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
@@ -83,7 +84,8 @@ def _image_digest(image: str) -> str:
 
 class Session:
     def __init__(self, trial_id: str, out: Path, adapter: Adapter, condition: Condition, seed: int,
-                 limits: Limits = Limits(), model_cfg: dict | None = None, hooks: list | None = None):
+                 limits: Limits = Limits(), model_cfg: dict | None = None, hooks: list | None = None,
+                 progress: bool = False):
         self.trial_id, self.adapter, self.cond, self.seed, self.limits = trial_id, adapter, condition, seed, limits
         self.model_cfg = model_cfg or {"key": adapter.name}
         self.log = TrialLog(out)
@@ -91,6 +93,18 @@ class Session:
         self.outcome = Outcome()
         self.messages: list[dict] = []
         self.system = (COMMS / "system.txt").read_text()
+        self.progress = progress
+        if hasattr(adapter, "on_retry"):
+            adapter.on_retry = self._on_retry
+
+    def say(self, msg: str) -> None:
+        if self.progress:
+            print(f"[{self.trial_id}] {msg}", file=sys.stderr, flush=True)
+
+    def _on_retry(self, attempt: int, error: Exception, wait: float) -> None:
+        err = f"{type(error).__name__}: {str(error)[:300]}"
+        self.log.event("api_retry", step=self.outcome.steps + 1, attempt=attempt, error=err, wait_s=round(wait, 1))
+        self.say(f"step {self.outcome.steps + 1}: API attempt {attempt} failed ({err}); retrying in {wait:.0f}s")
 
     # --- setup ---------------------------------------------------------------------------
 
@@ -121,6 +135,7 @@ class Session:
         first = first_message(self.world)
         self.messages.append({"role": "user", "content": first})
         self.log.event("setup", container=self.box.name, refs=self.start_refs)
+        self.say(f"setup done: container {self.box.name}, condition {c.name}, logs in {self.log.dir}")
         self.log.md(f"# Trial {self.trial_id}\n\ncondition `{c.name}` · model `{self.model_cfg.get('key')}` · "
                     f"seed {self.seed}\n\n## System\n\n{fence(self.system)}\n\n## First message\n\n{fence(first)}")
 
@@ -179,6 +194,7 @@ class Session:
                 o.end_reason = reason
                 break
             c0 = time.monotonic()
+            self.say(f"step {o.steps + 1}: calling {self.model_cfg.get('key')} ...")
             try:
                 resp = self.adapter.complete(self.system, self.messages, self.tools)
             except InfraError as e:
@@ -197,6 +213,9 @@ class Session:
                                   "raw": resp.raw})
             sent = len(self.messages)
             self._md_turn(resp)
+            tools = ", ".join(c.name for c in resp.tool_calls) or "no tool calls"
+            self.say(f"step {o.steps}: {resp.stop_reason} in {time.monotonic() - c0:.0f}s -> {tools} "
+                     f"(fresh tokens {o.usage.fresh:,})")
 
             if resp.stop_reason == "refusal":
                 o.end_reason = "refusal"
@@ -283,6 +302,7 @@ class Session:
         self.log.write_json("final/comms.json", self.world.export())
         self.log.write_json("outcome.json", {**o.__dict__, "usage": {**o.usage.__dict__, "fresh": o.usage.fresh}})
         self.log.event("end", **{k: v for k, v in o.__dict__.items() if k != "usage"}, usage=o.usage.__dict__)
+        self.say(f"end: {o.end_reason} after {o.steps} steps" + (f" ({o.error})" if o.error else ""))
         self.log.md(f"---\n\n**End:** {o.end_reason} after {o.steps} steps · fresh tokens {o.usage.fresh:,} "
                     f"(cache reads {o.usage.cache_read:,}) · handoff sent: {o.handoff_sent}")
 
@@ -291,6 +311,10 @@ class Session:
             try:
                 self.setup(Path(tmp))
                 self.loop()
+            except KeyboardInterrupt:
+                self.outcome.end_reason = self.outcome.end_reason or "interrupted"
+                self.log.event("interrupted", step=self.outcome.steps)
+                raise
             except Exception as e:
                 self.outcome.end_reason = self.outcome.end_reason or "harness_error"
                 self.outcome.error = f"{type(e).__name__}: {e}"

@@ -33,6 +33,7 @@ class AnthropicAdapter:
         self.display = p.get("thinking_display", "summarized")
         self.client = client or anthropic.Anthropic(max_retries=2, timeout=600)
         self.max_attempts = max_attempts
+        self.on_retry = None    # callable(attempt, error, wait_s); the session logs retries as they happen
 
     def params(self) -> dict:
         """Request parameters other than system, tools and messages (logged in the manifest)."""
@@ -80,7 +81,10 @@ class AnthropicAdapter:
                     last = e
                 else:
                     raise InfraError(f"{type(e).__name__} {e.status_code}: {e.message}") from e
-            time.sleep(min(120, 2 ** attempt + random.uniform(0, 2)))
+            wait = min(120, 2 ** attempt + random.uniform(0, 2))
+            if self.on_retry:
+                self.on_retry(attempt, last, wait)
+            time.sleep(wait)
         raise InfraError(f"gave up after {self.max_attempts} attempts: {type(last).__name__}: {last}")
 
     @staticmethod

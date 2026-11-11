@@ -42,6 +42,7 @@ class GoogleAdapter:
         self.include_thoughts = p.get("include_thoughts", True)
         self.client = client or genai.Client()     # GEMINI_API_KEY or GOOGLE_API_KEY
         self.max_attempts = max_attempts
+        self.on_retry = None    # callable(attempt, error, wait_s); the session logs retries as they happen
         self._calls = 0
 
     def params(self) -> dict:
@@ -97,7 +98,10 @@ class GoogleAdapter:
                 if e.code not in (408, 429):
                     raise InfraError(f"ClientError {e.code}: {e.message}") from e
                 last = e
-            time.sleep(min(120, 2 ** attempt + random.uniform(0, 2)))
+            wait = min(120, 2 ** attempt + random.uniform(0, 2))
+            if self.on_retry:
+                self.on_retry(attempt, last, wait)
+            time.sleep(wait)
         raise InfraError(f"gave up after {self.max_attempts} attempts: {type(last).__name__}: {last}")
 
     def _response(self, resp, attempts: int) -> Response:

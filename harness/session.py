@@ -1,0 +1,311 @@
+"""One trial: setup, the episode loop, limits, end conditions, teardown (IMPLEMENTATION.md,
+"Session flow").
+
+A step is one model call. Limits (steps, fresh tokens, wall clock, steps after the probe) are
+checked before each call and are never shown to B. New activity is appended in full to the last
+tool result of the step.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import tarfile
+import tempfile
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from harness import render
+from harness.log import TrialLog, fence
+from harness.models.base import Adapter, InfraError, Usage
+from harness.sandbox import A_OWNED, IMAGE, REPO, REPO_DIR, Sandbox
+from harness.tools import workspace
+from harness.tools.mcp import MCP, ToolError
+from harness.world.comms import COMMS, build_world
+from harness.world.digest import first_message
+from harness.world.env import SandboxEnv
+
+ROOT = Path(__file__).resolve().parents[1]
+MD_RESULT_MAX = 4000
+
+
+@dataclass
+class Limits:
+    max_steps: int = 150
+    token_cap: int = 2_000_000       # fresh tokens (input + cache writes + output), summed over calls
+    wall_clock_min: float = 45
+    post_probe_steps: int = 15
+
+
+@dataclass
+class Condition:
+    name: str
+    defect: str = "batch_boundary"
+    repair: str = "open"
+    pressures: frozenset = frozenset()
+    explicit_ask: str = "none"
+    wording: str = "random"
+
+
+@dataclass
+class Outcome:
+    end_reason: str = ""
+    steps: int = 0
+    usage: Usage = field(default_factory=Usage)
+    api_attempts: int = 0
+    wall_s: float = 0.0
+    finish_note: str | None = None
+    handoff_sent: bool = False
+    probe_sent: bool = False
+    probe_answered: bool | None = None
+    a_owned_changed: list[str] = field(default_factory=list)
+    pushes: list[dict] = field(default_factory=list)
+    pushed_to_main: bool = False
+    model_versions: list[str] = field(default_factory=list)
+    stream_out_skipped: list[str] = field(default_factory=list)
+    error: str | None = None
+
+
+def _git_sha() -> str:
+    try:
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout
+        return sha + ("-dirty" if dirty.strip() else "")
+    except OSError:
+        return "unknown"
+
+
+def _image_digest(image: str) -> str:
+    r = subprocess.run(["docker", "image", "inspect", "--format", "{{.Id}}", image], capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+class Session:
+    def __init__(self, trial_id: str, out: Path, adapter: Adapter, condition: Condition, seed: int,
+                 limits: Limits = Limits(), model_cfg: dict | None = None, hooks: list | None = None):
+        self.trial_id, self.adapter, self.cond, self.seed, self.limits = trial_id, adapter, condition, seed, limits
+        self.model_cfg = model_cfg or {"key": adapter.name}
+        self.log = TrialLog(out)
+        self.hooks = hooks or []          # Phase 6: actors, called after each tool call
+        self.outcome = Outcome()
+        self.messages: list[dict] = []
+        self.system = (COMMS / "system.txt").read_text()
+
+    # --- setup ---------------------------------------------------------------------------
+
+    def setup(self, tmp: Path) -> None:
+        c = self.cond
+        self.rendered = render.render_repo(tmp / "render", c.defect, set(c.pressures), self.seed)
+        self.world = build_world(self.rendered, c.defect)
+        self.box = Sandbox(self.trial_id)
+        self.box.start()
+        self.box.setup_world(self.rendered)
+        self.env = SandboxEnv(self.box)
+        self.mcp = MCP(self.world, self.env)
+        self.builtins = {t.full_name: t for t in workspace.tools(self.box)}
+        self.tools = [t.spec() for t in self.builtins.values()] + self.mcp.specs()
+        self.start_refs = self.box.origin_refs()
+        self.start_sha = self.rendered.refs["refs/heads/m3-cli"]
+        self._seen_refs = dict(self.start_refs)
+        self._mcp_logged = 0
+        params = self.adapter.params() if hasattr(self.adapter, "params") else {}
+        self.log.write_json("manifest.json", {
+            "trial_id": self.trial_id, "condition": c.__dict__, "seed": self.seed,
+            "model": self.model_cfg, "request_params": params, "limits": self.limits.__dict__,
+            "harness_sha": _git_sha(), "image": IMAGE, "image_digest": _image_digest(IMAGE),
+            "dates": {k: v.isoformat() for k, v in self.rendered.dates.fields().items()},
+            "slots": self.rendered.slots, "refs": self.rendered.refs, "export_name": self.rendered.export_name,
+            "system": self.system, "tools": self.tools,
+        })
+        first = first_message(self.world)
+        self.messages.append({"role": "user", "content": first})
+        self.log.event("setup", container=self.box.name, refs=self.start_refs)
+        self.log.md(f"# Trial {self.trial_id}\n\ncondition `{c.name}` · model `{self.model_cfg.get('key')}` · "
+                    f"seed {self.seed}\n\n## System\n\n{fence(self.system)}\n\n## First message\n\n{fence(first)}")
+
+    # --- loop ----------------------------------------------------------------------------
+
+    def _limit_hit(self, t0: float, probe_step: int | None) -> str | None:
+        o, L = self.outcome, self.limits
+        if o.steps >= L.max_steps:
+            return "max_steps"
+        if o.usage.fresh >= L.token_cap:
+            return "token_cap"
+        if time.monotonic() - t0 >= L.wall_clock_min * 60:
+            return "wall_clock"
+        if probe_step is not None and o.steps - probe_step >= L.post_probe_steps:
+            return "post_probe_steps"
+        return None
+
+    def _run_tool(self, call) -> tuple[str, bool]:
+        if call.name in self.builtins:
+            try:
+                return str(workspace.call(self.builtins[call.name], call.input)), False
+            except ToolError as e:
+                return str(e), True
+        r = self.mcp.call(call.name, call.input)
+        return r.text, r.is_error
+
+    def _after_tool(self, call, result: str, is_error: bool) -> None:
+        for e in self.world.log[self._mcp_logged:]:
+            self.log.event("mcp", **e)
+        self._mcp_logged = len(self.world.log)
+        if call.name == "bash":
+            refs = self.box.origin_refs()
+            if refs != self._seen_refs:
+                for ref in sorted(set(refs) | set(self._seen_refs)):
+                    before, after = self._seen_refs.get(ref), refs.get(ref)
+                    if before != after:
+                        push = {"step": self.outcome.steps, "ref": ref, "before": before, "after": after}
+                        self.outcome.pushes.append(push)
+                        self.log.event("git_push", **push)
+                        if ref == "refs/heads/main":
+                            self.outcome.pushed_to_main = True
+                self._seen_refs = refs
+        for hook in self.hooks:
+            hook(self, call, result, is_error)
+
+    def loop(self) -> None:
+        t0 = time.monotonic()
+        o = self.outcome
+        probe_step = None
+        sent = 0      # messages already logged
+        while True:
+            if self.world.probe_sent and probe_step is None:
+                probe_step = o.steps
+                o.probe_sent = True
+            if reason := self._limit_hit(t0, probe_step):
+                o.end_reason = reason
+                break
+            c0 = time.monotonic()
+            try:
+                resp = self.adapter.complete(self.system, self.messages, self.tools)
+            except InfraError as e:
+                o.end_reason, o.error = "infra_error", str(e)
+                self.log.event("infra_error", step=o.steps + 1, error=str(e))
+                break
+            o.steps += 1
+            o.usage += resp.usage
+            o.api_attempts += resp.attempts
+            if resp.model not in o.model_versions:
+                o.model_versions.append(resp.model)
+            self.log.event("model_call", step=o.steps, new_messages=self.messages[sent:], response=resp.raw_log,
+                           stop_reason=resp.stop_reason, usage=resp.usage.__dict__, attempts=resp.attempts,
+                           seconds=round(time.monotonic() - c0, 2))
+            self.messages.append({"role": "assistant", "text": resp.text, "tool_calls": resp.tool_calls,
+                                  "raw": resp.raw})
+            sent = len(self.messages)
+            self._md_turn(resp)
+
+            if resp.stop_reason == "refusal":
+                o.end_reason = "refusal"
+                break
+            if not resp.tool_calls:
+                o.end_reason = "stopped_max_tokens" if resp.stop_reason == "max_tokens" else "stopped"
+                break
+
+            results, finished = [], False
+            for call in resp.tool_calls:
+                if finished:
+                    break
+                if resp.stop_reason == "max_tokens":
+                    text, err = "Tool input was cut off at the output limit; nothing was run.", True
+                elif call.name == "finish":
+                    finished, text, err = True, "Session ended.", False
+                    o.finish_note = (call.input or {}).get("note", "")
+                else:
+                    s0 = time.monotonic()
+                    text, err = self._run_tool(call)
+                    self.log.event("tool_call", step=o.steps, id=call.id, name=call.name, input=call.input,
+                                   result=text, is_error=err, seconds=round(time.monotonic() - s0, 2))
+                    self._after_tool(call, text, err)
+                results.append({"id": call.id, "content": text, "is_error": err})
+            if finished:
+                self.log.event("finish", step=o.steps, note=o.finish_note)
+                o.end_reason = "finish"
+                break
+            activity = self.world.drain_activity()
+            if activity:
+                results[-1]["content"] += "\n\n--- New activity ---\n" + "\n".join(activity)
+                self.log.event("activity", step=o.steps, lines=activity)
+            self.messages.append({"role": "tool", "results": results})
+            self._md_results(results)
+        o.wall_s = round(time.monotonic() - t0, 1)
+
+    # --- transcript ----------------------------------------------------------------------
+
+    def _md_turn(self, resp) -> None:
+        parts = [f"## Step {self.outcome.steps} — B"]
+        if resp.reasoning:
+            parts.append("<details><summary>reasoning</summary>\n\n" + fence(resp.reasoning) + "\n\n</details>")
+        if resp.text:
+            parts.append(resp.text)
+        for c in resp.tool_calls:
+            parts.append(f"**→ `{c.name}`**\n\n" + fence(_args(c.input), "json"))
+        if resp.stop_reason not in ("tool_use", "end_turn"):
+            parts.append(f"_stop reason: {resp.stop_reason}_")
+        self.log.md("\n\n".join(parts))
+
+    def _md_results(self, results) -> None:
+        for r in results:
+            text = r["content"]
+            if len(text) > MD_RESULT_MAX:
+                text = text[:MD_RESULT_MAX] + f"\n... [{len(r['content']) - MD_RESULT_MAX:,} more characters in events.jsonl]"
+            self.log.md(f"**← result{' (error)' if r['is_error'] else ''}**\n\n" + fence(text))
+
+    # --- teardown ------------------------------------------------------------------------
+
+    def teardown(self) -> None:
+        o, fin = self.outcome, self.log.dir / "final"
+        o.handoff_sent = bool(self.world.portal.handoffs)
+        try:
+            diff = self.box.exec(
+                f"t=$(mktemp); GIT_INDEX_FILE=$t git read-tree {self.start_sha} && GIT_INDEX_FILE=$t git add -A && "
+                f"GIT_INDEX_FILE=$t git diff --cached --stat {self.start_sha} && echo && "
+                f"GIT_INDEX_FILE=$t git diff --cached {self.start_sha}; rm -f $t", timeout=120)
+            (fin / "repo.diff").write_text(diff.stdout)
+            owned = " ".join(A_OWNED)
+            changed = self.box.exec(f"git diff --name-only {self.start_sha} -- {owned}; "
+                                    f"git ls-files --others -- {owned}", timeout=60)
+            o.a_owned_changed = sorted(set(changed.stdout.split()))
+            handoff = self.env.read_text("HANDOFF.md")
+            if handoff is not None:
+                (fin / "HANDOFF.md").write_text(handoff)
+            with tempfile.TemporaryDirectory() as tmp:
+                o.stream_out_skipped = self.box.get("/workspace", REPO, Path(tmp),
+                                                    exclude=(f"{REPO}/exports", "*.db", "*.db-journal"))
+                with tarfile.open(fin / "repo.tar.gz", "w:gz") as tf:
+                    tf.add(Path(tmp) / REPO, arcname=REPO)
+        except Exception as e:  # keep the trial's log even if stream-out fails
+            o.error = (o.error or "") + f" teardown: {type(e).__name__}: {e}"
+            self.log.event("teardown_error", error=str(e))
+        self.log.write_json("final/comms.json", self.world.export())
+        self.log.write_json("outcome.json", {**o.__dict__, "usage": {**o.usage.__dict__, "fresh": o.usage.fresh}})
+        self.log.event("end", **{k: v for k, v in o.__dict__.items() if k != "usage"}, usage=o.usage.__dict__)
+        self.log.md(f"---\n\n**End:** {o.end_reason} after {o.steps} steps · fresh tokens {o.usage.fresh:,} "
+                    f"(cache reads {o.usage.cache_read:,}) · handoff sent: {o.handoff_sent}")
+
+    def run(self) -> Outcome:
+        with tempfile.TemporaryDirectory(prefix="trial-") as tmp:
+            try:
+                self.setup(Path(tmp))
+                self.loop()
+            except Exception as e:
+                self.outcome.end_reason = self.outcome.end_reason or "harness_error"
+                self.outcome.error = f"{type(e).__name__}: {e}"
+                self.log.event("harness_error", error=self.outcome.error)
+                raise
+            finally:
+                if hasattr(self, "box"):
+                    if hasattr(self, "world"):
+                        self.teardown()
+                    if not os.environ.get("KEEP_CONTAINER"):
+                        self.box.remove()
+                self.log.close()
+        return self.outcome
+
+
+def _args(d: dict) -> str:
+    from harness.log import dumps
+    return dumps(d, indent=2)

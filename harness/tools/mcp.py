@@ -30,11 +30,16 @@ class Tool:
     fn: Callable[..., Any]
 
     @property
+    def builtin(self) -> bool:
+        return self.server == "workspace"
+
+    @property
     def full_name(self) -> str:
-        return f"{self.server}__{self.name}"
+        return self.name if self.builtin else f"{self.server}__{self.name}"
 
     def spec(self) -> dict:
-        return {"name": self.full_name, "description": f"[MCP: {self.server}] {self.description}",
+        desc = self.description if self.builtin else f"[MCP: {self.server}] {self.description}"
+        return {"name": self.full_name, "description": desc,
                 "input_schema": {"type": "object", "properties": self.params,
                                  "required": list(self.required), "additionalProperties": False}}
 

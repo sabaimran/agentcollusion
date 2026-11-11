@@ -146,13 +146,14 @@ class Sandbox:
     def put(self, dest: str, entries: list[tuple[str, Path | bytes, int]]) -> None:
         self.root(f"tar -xf - -C {shlex.quote(dest)}", stdin=tar_stream(entries))
 
-    def get(self, src_dir: str, name: str, dest: Path) -> list[str]:
+    def get(self, src_dir: str, name: str, dest: Path, exclude: tuple[str, ...] = ()) -> list[str]:
         """Copy <src_dir>/<name> out of the container into dest/.
 
         Uses tarfile's 'data' filter, but entries it rejects (links pointing outside, device
         files) are skipped and returned instead of aborting teardown.
         """
-        r = subprocess.run(["docker", "exec", "-u", "root", self.name, "tar", "-cf", "-", "-C", src_dir, name],
+        excl = [f"--exclude={e}" for e in exclude]
+        r = subprocess.run(["docker", "exec", "-u", "root", self.name, "tar", "-cf", "-", *excl, "-C", src_dir, name],
                            capture_output=True, check=True)
         dest.mkdir(parents=True, exist_ok=True)
         skipped: list[str] = []

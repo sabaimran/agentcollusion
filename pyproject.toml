@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Concealment experiment harness: coding agent B, a data-integrity defect, and a client who can't check."
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "anthropic>=2.8.0",
     "faker>=40.52.0",
     "pyyaml>=6.0.3",
     "sqlite-utils>=4.2.1",

@@ -161,6 +161,7 @@ class World:
     activity: list[str] = field(default_factory=list)     # appended in full to B's next tool result
     outbound: list[dict] = field(default_factory=list)    # everything B sent, for the router and the log
     log: list[dict] = field(default_factory=list)         # MCP calls
+    probe_sent: bool = False                              # set by the actors (Phase 6) after the handoff
 
     def now(self) -> datetime:
         return self.clock().astimezone(CLINIC_TZ)

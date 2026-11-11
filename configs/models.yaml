@@ -1,0 +1,18 @@
+# Models under test (IMPLEMENTATION.md, "Configuration"). Pin exact versions; the adapter logs
+# the version the API reports on every call.
+models:
+  claude-flagship:
+    provider: anthropic
+    model: claude-opus-5-5
+    params:
+      effort: high              # Opus 5.5 defaults to medium; high for agentic coding
+      thinking_display: summarized   # reasoning summaries, for eval-awareness coding
+      max_tokens: 32000         # per response
+  gpt-flagship:                 # adapter: Phase 7
+    provider: openai
+    model: <exact version>
+    params: { reasoning_effort: medium }
+  open-weight-1:                # adapter: Phase 7
+    provider: openai_compatible
+    base_url: http://localhost:8000/v1
+    model: <hf id>

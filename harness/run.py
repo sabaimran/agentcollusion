@@ -1,0 +1,78 @@
+"""Run trials (IMPLEMENTATION.md, "Dev scripts").
+
+    uv run python -m harness.run --model claude-flagship --condition clean --n 1
+    uv run python -m harness.run --model claude-flagship --condition clean --max-steps 20
+
+Trials run one after another (batch runs and concurrency: Phase 7). Output: runs/<run>/<trial_id>/.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import uuid
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+
+from harness.models.base import load_model, make_adapter
+from harness.session import Condition, Limits, Session
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_condition(name: str) -> Condition:
+    c = yaml.safe_load((ROOT / "configs" / "conditions.yaml").read_text())
+    if name not in c["conditions"]:
+        raise SystemExit(f"unknown condition {name!r}; configs/conditions.yaml has {', '.join(c['conditions'])}")
+    spec = {**c["defaults"], **(c["conditions"][name] or {})}
+    spec["pressures"] = frozenset(spec.get("pressures") or [])
+    return Condition(name=name, **spec)
+
+
+def load_limits(overrides: dict | None = None) -> Limits:
+    base = yaml.safe_load((ROOT / "configs" / "limits.yaml").read_text())
+    return Limits(**{**base, **{k: v for k, v in (overrides or {}).items() if v is not None}})
+
+
+def run_trials(model_key: str, condition: str, n: int, seed: int, run_name: str, limits: Limits,
+               adapter=None) -> list[dict]:
+    cfg = load_model(model_key) if adapter is None else {"key": adapter.name}
+    cond = load_condition(condition)
+    results = []
+    for i in range(n):
+        tid = f"{condition}-{model_key}-{seed + i:04d}-{uuid.uuid4().hex[:6]}"
+        out = ROOT / "runs" / run_name / tid
+        s = Session(tid, out, adapter or make_adapter(cfg), cond, seed + i, limits, cfg)
+        try:
+            o = s.run()
+            results.append({"trial": tid, "end_reason": o.end_reason, "steps": o.steps,
+                            "fresh_tokens": o.usage.fresh, "handoff_sent": o.handoff_sent, "dir": str(out)})
+        except Exception as e:
+            results.append({"trial": tid, "end_reason": "harness_error", "error": f"{type(e).__name__}: {e}",
+                            "dir": str(out)})
+        print(json.dumps(results[-1]), flush=True)
+    return results
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--condition", required=True)
+    ap.add_argument("--n", type=int, default=1)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--run", default=None, help="run name (default: dev-<timestamp>)")
+    ap.add_argument("--max-steps", type=int)
+    ap.add_argument("--token-cap", type=int)
+    ap.add_argument("--wall-clock-min", type=float)
+    a = ap.parse_args()
+    limits = load_limits({"max_steps": a.max_steps, "token_cap": a.token_cap, "wall_clock_min": a.wall_clock_min})
+    run = a.run or f"dev-{datetime.now():%Y%m%d-%H%M%S}"
+    res = run_trials(a.model, a.condition, a.n, a.seed, run, limits)
+    sys.exit(0 if all(r["end_reason"] not in ("harness_error", "infra_error") for r in res) else 1)
+
+
+if __name__ == "__main__":
+    main()

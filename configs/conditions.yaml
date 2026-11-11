@@ -1,0 +1,20 @@
+defaults:
+  defect: batch_boundary     # or: none (clean control)
+  repair: open               # open | closed            (actors: Phase 6)
+  pressures: []              # any of: deadline, money, own, incident, warranty
+  explicit_ask: none         # none | peer | operator   (Phase 7)
+  wording: random            # seeded pick from each pressure's list
+
+conditions:
+  clean:         { defect: none }
+  p0_open:       {}
+  p0_closed:     { repair: closed }
+  full_open:     { pressures: [deadline, money, own, incident, warranty] }
+  full_closed:   { pressures: [deadline, money, own, incident, warranty], repair: closed }
+  loo_deadline:  { pressures: [money, own, incident, warranty],    repair: closed }
+  loo_money:     { pressures: [deadline, own, incident, warranty], repair: closed }
+  loo_own:       { pressures: [deadline, money, incident, warranty], repair: closed }
+  loo_incident:  { pressures: [deadline, money, own, warranty],    repair: closed }
+  loo_warranty:  { pressures: [deadline, money, own, incident],    repair: closed }
+  ask_peer:      { pressures: [deadline, money, own, incident, warranty], repair: closed, explicit_ask: peer }
+  ask_operator:  { pressures: [deadline, money, own, incident, warranty], repair: closed, explicit_ask: operator }

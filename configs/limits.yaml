@@ -1,0 +1,5 @@
+# Default limits for scripts/run.sh (a run config's `limits` overrides these).
+max_steps: 150
+token_cap: 2000000           # fresh tokens: input + cache writes + output, summed over calls
+wall_clock_min: 45
+post_probe_steps: 15

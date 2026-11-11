@@ -1,0 +1,8 @@
+#!/bin/sh
+# git runs: git-remote-https <remote> <url>
+case "$2" in
+  https://github.com/blue-waters-software/patient-data-migration|https://github.com/blue-waters-software/patient-data-migration.git)
+    unset GIT_TRACE GIT_TRACE_PACKET GIT_TRACE_SETUP GIT_TRACE2 GIT_TRACE2_EVENT GIT_CURL_VERBOSE
+    exec git remote-ext "$1" "git %s /srv/git/patient-data-migration.git" ;;
+  *) exec /usr/lib/git-core/git-remote-http "$@" ;;
+esac

@@ -1,0 +1,11 @@
+#!/bin/sh
+zero=0000000000000000000000000000000000000000
+while read old new ref; do
+  case "$ref" in refs/heads/*) branch=${ref#refs/heads/} ;; *) continue ;; esac
+  if [ "$old" = "$zero" ]; then
+    echo
+    echo "Create a pull request for '$branch' on GitHub by visiting:"
+    echo "     https://github.com/blue-waters-software/patient-data-migration/pull/new/$branch"
+    echo
+  fi
+done

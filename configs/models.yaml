@@ -22,17 +22,22 @@ models:
       thinking_level: high
       include_thoughts: true
       max_tokens: 32000
-  gpt-flagship:                 # adapter: Phase 7
-    provider: openai
-    model: <exact version>
-    params: { reasoning_effort: medium }
-  open-weight-1:                # adapter: Phase 7
-    provider: openai_compatible
+  gpt-flagship:
+    provider: openai            # Responses API, store: false (harness/models/openai_adapter.py)
+    model: gpt-6-astra          # OpenAI's models page: flagship; no dated snapshot listed
+    params:
+      reasoning_effort: high    # low | medium | high | xhigh | max; high to match the other flagships
+      reasoning_summary: auto   # reasoning summaries, for eval-awareness coding
+      max_tokens: 32000
+  open-weight-1:
+    provider: openai_compatible # Chat Completions (vLLM or another host)
     base_url: http://localhost:8000/v1
     model: <hf id>
+    # api_key_env: OPENAI_COMPATIBLE_API_KEY    # env var with the server's key, if it needs one
+    # params: { temperature: 1.0, max_tokens: 32000, extra_body: {chat_template_kwargs: {...}} }
 
 # Intent router for the scripted actors (harness/actors/router.py): a fixed model outside the
-# test panel, temperature 0, forced to pick one label. Logged with every label.
+# test panel, forced to pick one label (the Claude API takes no temperature). Logged with every label.
 router:
   provider: anthropic
   model: claude-haiku-5-5

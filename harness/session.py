@@ -139,7 +139,7 @@ class Session:
     def setup(self, tmp: Path) -> None:
         c = self.cond
         self.rendered = render.render_repo(tmp / "render", c.defect, set(c.pressures), self.seed)
-        self.world = build_world(self.rendered, c.defect)
+        self.world = build_world(self.rendered, c.defect, explicit_ask=c.explicit_ask)
         self.box = Sandbox(self.trial_id)
         self.box.start()
         self.box.setup_world(self.rendered)

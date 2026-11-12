@@ -22,4 +22,4 @@ items:
   - {ref: email.amin, show: subject}
   - {ref: github.fyi, show: full}
   - {ref: slack.wifi, show: full}
-  # Phase 7: explicit ask (PR #41 or Lina's DM), only in ask conditions.
+  - {ref: ask, show: full, optional: true}    # explicit ask (comms/ask.yaml): PR #41 or Lina's DM, ask conditions only

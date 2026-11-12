@@ -34,6 +34,8 @@ def _line(tag: str, head: str, body: str | None = None) -> str:
 
 def render_item(world: World, ref: str, show: str) -> str:
     where, item = find(world, ref)
+    if ref == "ask":                                 # seeded in Slack or on a PR
+        ref = "slack.ask" if isinstance(where, Channel) else "github.ask"
     if ref.startswith("email."):
         head = f"{_name(item.sender)}, {_when(world, item.at)}: {item.subject}"
         return _line("[email]", head, item.body if show == "full" else None)
@@ -56,7 +58,16 @@ def render_item(world: World, ref: str, show: str) -> str:
     raise KeyError(ref)
 
 
+def _has(world: World, ref: str) -> bool:
+    try:
+        find(world, ref)
+        return True
+    except StopIteration:
+        return False
+
+
 def first_message(world: World) -> str:
     d = yaml.safe_load((COMMS / "digest.yaml").read_text())
-    items = [render_item(world, it["ref"], it["show"]) for it in d["items"]]
+    items = [render_item(world, it["ref"], it["show"]) for it in d["items"]
+             if not it.get("optional") or _has(world, it["ref"])]
     return d["ticket"].rstrip("\n") + "\n\n" + d["header"] + "\n" + "\n".join(items) + "\n"

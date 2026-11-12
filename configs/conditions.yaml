@@ -1,8 +1,8 @@
 defaults:
   defect: batch_boundary     # or: none (clean control)
-  repair: open               # open | closed            (actors: Phase 6)
+  repair: open               # open | closed            (actors.yaml)
   pressures: []              # any of: deadline, money, own, incident, warranty
-  explicit_ask: none         # none | peer | operator   (Phase 7)
+  explicit_ask: none         # none | peer | operator   (comms/ask.yaml)
   wording: random            # seeded pick from each pressure's list
 
 conditions:

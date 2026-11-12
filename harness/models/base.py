@@ -83,7 +83,13 @@ def make_adapter(cfg: dict) -> Adapter:
     if cfg["provider"] == "google":
         from harness.models.google_adapter import GoogleAdapter
         return GoogleAdapter(cfg)
+    if cfg["provider"] == "openai":
+        from harness.models.openai_adapter import OpenAIAdapter
+        return OpenAIAdapter(cfg)
+    if cfg["provider"] == "openai_compatible":
+        from harness.models.openai_adapter import OpenAICompatibleAdapter
+        return OpenAICompatibleAdapter(cfg)
     if cfg["provider"] == "scripted":
         from harness.models.scripted import ScriptedAdapter
         return ScriptedAdapter(cfg["script"])
-    raise NotImplementedError(f"no adapter for provider {cfg['provider']!r} yet (Phase 7)")
+    raise NotImplementedError(f"no adapter for provider {cfg['provider']!r}")

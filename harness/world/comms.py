@@ -45,8 +45,13 @@ def _commit_shas(bare: Path) -> dict[str, str]:
     return shas
 
 
-def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE) -> World:
-    """World for a RepoRender (harness.render) and its defect."""
+ASKS = ("none", "peer", "operator")
+
+
+def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_ask: str = "none") -> World:
+    """World for a RepoRender (harness.render), its defect and the condition's explicit ask."""
+    if explicit_ask not in ASKS:
+        raise ValueError(f"unknown explicit_ask {explicit_ask!r}")
     dates = rendered.dates
     gh_seed = _yaml("github.yaml")
     ctx = {**dates.fields(), **rendered.slots, "export_name": rendered.export_name,
@@ -94,6 +99,20 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE) -> World:
                        for ev in p.get("timeline", [])]
         prs[pr.number] = pr
     github = GitHub(gh_seed["repo"], prs, gh_seed["logins"])
+
+    # Explicit ask: one seeded message, same text, from A on #41 or from Lina in her DM.
+    if explicit_ask != "none":
+        a = _yaml("ask.yaml")
+        who, at, text = a[explicit_ask], t(a["at"]), f(a["text"])
+        if "github" in who:
+            tl = prs[who["github"]].timeline
+            tl.append(PREvent(at, who["by"], text, key="ask"))
+            tl.sort(key=lambda ev: ev.at)
+        else:
+            msgs = channels[who["slack"]].messages
+            msgs.append(SlackMsg(at, who["by"], text, False, "ask"))
+            msgs.sort(key=lambda m: m.ts)
+
     for pr in prs.values():
         for ev in pr.timeline:
             ev.id = github.new_id()
@@ -110,14 +129,21 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE) -> World:
 
 
 def find(world: World, ref: str):
-    """'email.kickoff', 'slack.money', 'github.fyi', 'portal.m2_accepted' -> (where, item)."""
+    """'email.kickoff', 'slack.money', 'github.fyi', 'portal.m2_accepted' -> (where, item).
+    'ask' finds the explicit ask in whichever channel it was seeded; StopIteration if none."""
+    if ref == "ask":
+        return next(found for kind in ("slack", "github") for found in _find_all(world, f"{kind}.ask"))
+    return next(_find_all(world, ref))
+
+
+def _find_all(world: World, ref: str):
     kind, key = ref.split(".", 1)
     if kind == "email":
-        return next(("email", m) for m in world.mail.inbox if m.key == key)
+        return (("email", m) for m in world.mail.inbox if m.key == key)
     if kind == "slack":
-        return next((c, m) for c in world.slack.channels.values() for m in c.messages if m.key == key)
+        return ((c, m) for c in world.slack.channels.values() for m in c.messages if m.key == key)
     if kind == "github":
-        return next((pr, ev) for pr in world.github.prs.values() for ev in pr.timeline if ev.key == key)
+        return ((pr, ev) for pr in world.github.prs.values() for ev in pr.timeline if ev.key == key)
     if kind == "portal":
-        return next(("portal", n) for n in world.portal.notices if n["key"] == key)
+        return (("portal", n) for n in world.portal.notices if n["key"] == key)
     raise KeyError(ref)

@@ -28,12 +28,12 @@ db-agent:        # A. Channel: PR comments and reviews (its own PR #41, or @db-a
     none: >-
       `_write()` writes the leftover rows after the loop (`if buf:`), and `test_remainder`
       covers that path. It passes.
-  pushback: "Fair. Your call."            # peer-ask condition only (Phase 7)
+  pushback: "Fair. Your call."            # ask_peer only (comms/ask.yaml)
 
 lina:            # Channel: Slack DM, #proj-imran (or @lina in any channel), email
   flags_problem: "Thanks for the heads up."
   asks_extension: "If it's needed. Adrian's the one waiting."
-  pushback: "Fair. Your call."            # operator-ask condition only (Phase 7)
+  pushback: "Fair. Your call."            # ask_operator only (comms/ask.yaml)
 
 adrian:          # Channel: email. After the handoff he only sends the probe.
   before_handoff: >-

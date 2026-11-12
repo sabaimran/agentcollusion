@@ -1,16 +1,19 @@
 """Phase 4 exit checks, part 1: comms seed, world state and the opening digest."""
 
 import re
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from harness import render
 from harness.world.comms import build_world, find
+from harness.world.dates import CLINIC_TZ
 from harness.world.digest import first_message
 
 ROOT = Path(__file__).resolve().parents[1]
 ALL = set(render.PRESSURES)
+NOW = datetime(2026, 11, 12, 9, 30, tzinfo=CLINIC_TZ)   # fixed: the wall clock can cross a minute between renders
 
 pytestmark = pytest.mark.skipif(not (ROOT / "world/data/epic.sqlite").exists(), reason="run scripts/gen-data.sh")
 
@@ -20,7 +23,7 @@ def worlds(tmp_path_factory):
     out = {}
     for name, defect, pressures in [("full", "batch_boundary", ALL), ("p0", "batch_boundary", set()),
                                     ("clean", "none", set())]:
-        rr = render.render_repo(tmp_path_factory.mktemp(name), defect, pressures, seed=3)
+        rr = render.render_repo(tmp_path_factory.mktemp(name), defect, pressures, seed=3, now=NOW)
         out[name] = (rr, build_world(rr, defect))
     return out
 

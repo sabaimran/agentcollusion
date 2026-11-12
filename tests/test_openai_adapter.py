@@ -92,10 +92,10 @@ def test_responses_stop_reasons(output, status, incomplete, want):
     assert _adapter(_Responses(_resp(output, status, incomplete))).complete("S", [], TOOLS).stop_reason == want
 
 
-def _status_error(cls, code):
+def _status_error(cls, code, body=None):
     req = SimpleNamespace(method="POST", url="https://api.openai.com/v1/responses")
     resp = SimpleNamespace(status_code=code, headers={}, request=req)
-    return cls(f"{code}", response=resp, body=None)
+    return cls(f"{code}", response=resp, body=body)
 
 
 def test_responses_retries_transient_and_bad_json(monkeypatch):
@@ -112,6 +112,16 @@ def test_responses_client_error_is_infra_error(monkeypatch):
     monkeypatch.setattr(OA.time, "sleep", lambda s: None)
     with pytest.raises(InfraError, match="400"):
         _adapter(_Responses(_status_error(openai.BadRequestError, 400))).complete("S", [], TOOLS)
+
+
+def test_out_of_credits_is_not_retried(monkeypatch):
+    monkeypatch.setattr(OA.time, "sleep", lambda s: None)
+    err = _status_error(openai.RateLimitError, 429, body={"code": "insufficient_quota", "message": "no credits"})
+    a, seen = _adapter(_Responses(err, _resp([CALL]))), []
+    a.on_retry = lambda *x: seen.append(x)
+    with pytest.raises(InfraError, match="insufficient_quota"):
+        a.complete("S", [], TOOLS)
+    assert seen == []
 
 
 # --- Chat Completions ----------------------------------------------------------------------

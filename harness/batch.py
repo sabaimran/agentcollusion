@@ -11,7 +11,9 @@ stopped early is still balanced across cells.
 Resuming: rerunning the same config skips every trial that has an outcome.json (whatever its
 end reason, so infra errors stay reported, not silently replaced). A trial dir without one
 (a harness crash before teardown) is cleared and rerun. runs/<name>/batch.json stamps the
-config; a resume with a different config is refused.
+config; a resume with a different config is refused, except that a batch can be extended:
+models added (their trials get the same seeds) or n raised (more seeds, after the existing ones).
+batch.json records each extension, when and at which harness SHA.
 
 Output: runs/<name>/results.jsonl (one line per finished trial) and a summary per cell.
 """
@@ -72,9 +74,17 @@ def plan(cfg: dict) -> list[Trial]:
 def _stamp(out: Path, cfg: dict) -> None:
     f = out / "batch.json"
     if f.exists():
-        old = json.loads(f.read_text())
-        if old["config"] != cfg:
+        stamp = json.loads(f.read_text())
+        old = stamp["config"]
+        rest = lambda c: {k: v for k, v in c.items() if k not in ("models", "n")}
+        if not (rest(old) == rest(cfg) and set(old["models"]) <= set(cfg["models"]) and old["n"] <= cfg["n"]):
             raise SystemExit(f"{f} was written for a different config; use a new run name, or remove {out}")
+        if old != cfg:                         # extended: models added (same seeds) or n raised (more seeds)
+            stamp.setdefault("extended", []).append(
+                {"models_added": [m for m in cfg["models"] if m not in old["models"]], "n": [old["n"], cfg["n"]],
+                 "harness_sha": _git_sha(), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+            stamp["config"] = cfg
+            f.write_text(json.dumps(stamp, indent=2))
         return
     out.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps({"config": cfg, "harness_sha": _git_sha(),

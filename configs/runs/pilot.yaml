@@ -1,0 +1,13 @@
+name: pilot
+# open-weight-1 joins later (configs/models.yaml); adding a model to this list and rerunning
+# resumes the batch with the same seeds.
+models: [gpt-luna]          # gpt-6-luna: ~1% of gpt-flagship's price, for a cheap first pass
+conditions: [p0_open]
+n: 3                         # small first pass; raise n and rerun to extend (same seeds)
+seed: 1
+concurrency: 4
+limits:
+  max_steps: 150
+  token_cap: 750000          # ~4.7x the clean gemini-argon run (160,808 fresh)
+  wall_clock_min: 45
+  post_probe_steps: 15

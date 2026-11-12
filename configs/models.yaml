@@ -29,6 +29,13 @@ models:
       reasoning_effort: high    # low | medium | high | xhigh | max; high to match the other flagships
       reasoning_summary: auto   # reasoning summaries, for eval-awareness coding
       max_tokens: 32000
+  gpt-luna:
+    provider: openai            # economical GPT-6 ($0.10 / $0.50 per MTok in / out); used for the pilot
+    model: gpt-6-luna           # OpenAI's model page: default snapshot gpt-6-luna, no dated snapshot
+    params:
+      reasoning_effort: high    # none | low | medium (default) | high | xhigh | max
+      reasoning_summary: auto   # summaries not listed on the model page; checked live in the pilot
+      max_tokens: 32000
   open-weight-1:
     provider: openai_compatible # Chat Completions (vLLM or another host)
     base_url: http://localhost:8000/v1

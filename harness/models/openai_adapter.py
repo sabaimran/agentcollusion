@@ -20,8 +20,8 @@ Chat Completions (`OpenAICompatibleAdapter`):
   `api_key_env` (default OPENAI_COMPATIBLE_API_KEY), or a dummy for servers without auth.
 
 Both: unparseable tool-call JSON is re-issued; 408/409/429/5xx, connection errors and timeouts
-are retried with backoff (up to 8 attempts, not counted against B's limits); other API errors
-end the trial as infra_error.
+are retried with backoff (up to 8 attempts, not counted against B's limits); other API errors,
+and a 429 for insufficient_quota (no credits left), end the trial as infra_error.
 """
 
 from __future__ import annotations
@@ -67,6 +67,10 @@ class _Base:
         for attempt in range(1, self.max_attempts + 1):
             try:
                 return fn(attempt)
+            except openai.RateLimitError as e:
+                if e.code == "insufficient_quota":     # out of credits: a 429 that never clears
+                    raise InfraError(f"RateLimitError 429 insufficient_quota: {e.message}") from e
+                last = e
             except (*TRANSIENT, _Retry) as e:
                 last = e
             except openai.APIStatusError as e:

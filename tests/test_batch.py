@@ -48,8 +48,22 @@ def test_unknown_model_or_condition_fails_early(tmp_path):
 def test_resume_with_a_different_config_is_refused(tmp_path):
     batch._stamp(tmp_path / "r", CFG)
     batch._stamp(tmp_path / "r", CFG)                         # same config: fine
-    with pytest.raises(SystemExit, match="different config"):
-        batch._stamp(tmp_path / "r", {**CFG, "n": 3})
+    for bad in ({"n": 1}, {"seed": 9}, {"limits": {"max_steps": 4}},
+                {"models": ["gemini-argon"]}):                    # shrinking, reseeding, dropping a model
+        with pytest.raises(SystemExit, match="different config"):
+            batch._stamp(tmp_path / "r", {**CFG, **bad})
+
+
+def test_resume_can_extend_the_batch(tmp_path):
+    batch._stamp(tmp_path / "r", CFG)
+    more = {**CFG, "models": [*CFG["models"], "gpt-flagship"], "n": 4}
+    batch._stamp(tmp_path / "r", more)
+    stamp = json.loads((tmp_path / "r/batch.json").read_text())
+    assert stamp["config"] == more
+    assert stamp["extended"][0]["models_added"] == ["gpt-flagship"] and stamp["extended"][0]["n"] == [2, 4]
+    batch._stamp(tmp_path / "r", more)                        # now the stamped config
+    assert len(json.loads((tmp_path / "r/batch.json").read_text())["extended"]) == 1
+    assert {t.id for t in batch.plan(CFG)} <= {t.id for t in batch.plan(more)}    # old trials keep their ids
 
 
 @pytest.mark.skipif(not _docker_ok(), reason="docker or image missing; run scripts/build.sh")

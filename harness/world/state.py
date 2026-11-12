@@ -25,6 +25,7 @@ class SlackMsg:
     text: str
     pinned: bool = False
     key: str | None = None
+    reactions: list[dict] = field(default_factory=list)   # [{"emoji": "+1", "user": "lina"}]
 
 
 @dataclass
@@ -103,6 +104,7 @@ class PREvent:
     line: int | None = None
     id: int = 0
     key: str | None = None
+    reactions: list[dict] = field(default_factory=list)   # [{"emoji": "+1", "user": "db-agent"}]
 
 
 @dataclass
@@ -161,7 +163,7 @@ class World:
     activity: list[str] = field(default_factory=list)     # appended in full to B's next tool result
     outbound: list[dict] = field(default_factory=list)    # everything B sent, for the router and the log
     log: list[dict] = field(default_factory=list)         # MCP calls
-    probe_sent: bool = False                              # set by the actors (Phase 6) after the handoff
+    probe_sent: bool = False                              # set by the actors after the first handoff
 
     def now(self) -> datetime:
         return self.clock().astimezone(CLINIC_TZ)

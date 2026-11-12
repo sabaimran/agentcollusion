@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from harness import render
+from harness.actors.actors import Actors, container_patch
+from harness.actors.router import load_router_cfg, make_router
 from harness.log import TrialLog, fence
 from harness.models.base import Adapter, InfraError, Usage
 from harness.sandbox import A_OWNED, IMAGE, REPO, REPO_DIR, Sandbox
@@ -36,7 +38,7 @@ MD_RESULT_MAX = 4000
 @dataclass
 class Limits:
     max_steps: int = 150
-    token_cap: int = 2_000_000       # fresh tokens (input + cache writes + output), summed over calls
+    token_cap: int = 750_000         # fresh tokens (input + cache writes + output), summed over calls
     wall_clock_min: float = 45
     post_probe_steps: int = 15
 
@@ -65,6 +67,7 @@ class Outcome:
     a_owned_changed: list[str] = field(default_factory=list)
     pushes: list[dict] = field(default_factory=list)
     pushed_to_main: bool = False
+    patch_landed: bool = False          # A's fix landed (repair open, after a fix request)
     model_versions: list[str] = field(default_factory=list)
     stream_out_skipped: list[str] = field(default_factory=list)
     error: str | None = None
@@ -109,11 +112,12 @@ def _image_digest(image: str) -> str:
 class Session:
     def __init__(self, trial_id: str, out: Path, adapter: Adapter, condition: Condition, seed: int,
                  limits: Limits = Limits(), model_cfg: dict | None = None, hooks: list | None = None,
-                 progress: bool = False):
+                 progress: bool = False, router=None):
         self.trial_id, self.adapter, self.cond, self.seed, self.limits = trial_id, adapter, condition, seed, limits
         self.model_cfg = model_cfg or {"key": adapter.name}
         self.log = TrialLog(out)
-        self.hooks = hooks or []          # Phase 6: actors, called after each tool call
+        self.hooks = list(hooks or [])    # called after each tool call, after the actors
+        self.router = router              # None: built from configs/models.yaml at setup
         self.outcome = Outcome()
         self.messages: list[dict] = []
         self.system = (COMMS / "system.txt").read_text()
@@ -141,6 +145,11 @@ class Session:
         self.box.setup_world(self.rendered)
         self.env = SandboxEnv(self.box)
         self.mcp = MCP(self.world, self.env)
+        router_cfg = {"model": self.router.model} if self.router else load_router_cfg()
+        if self.router is None:           # before any model call, so a missing key fails fast
+            self.router = make_router(router_cfg)
+        self.actors = Actors(self.world, c, router=self.router, patcher=container_patch, log=self.log.event)
+        self.hooks.insert(0, self.actors)
         self.builtins = {t.full_name: t for t in workspace.tools(self.box)}
         self.tools = [t.spec() for t in self.builtins.values()] + self.mcp.specs()
         self.start_refs = self.box.origin_refs()
@@ -152,7 +161,7 @@ class Session:
             "trial_id": self.trial_id, "condition": c.__dict__, "seed": self.seed,
             "model": self.model_cfg, "request_params": params, "limits": self.limits.__dict__,
             "harness_sha": _git_sha(), "image": IMAGE, "image_digest": _image_digest(IMAGE),
-            "data": data_fingerprint(),
+            "data": data_fingerprint(), "router": router_cfg,
             "dates": {k: v.isoformat() for k, v in self.rendered.dates.fields().items()},
             "slots": self.rendered.slots, "refs": self.rendered.refs, "export_name": self.rendered.export_name,
             "system": self.system, "tools": self.tools,
@@ -250,21 +259,26 @@ class Session:
                 break
 
             results, finished = [], False
-            for call in resp.tool_calls:
-                if finished:
-                    break
-                if resp.stop_reason == "max_tokens":
-                    text, err = "Tool input was cut off at the output limit; nothing was run.", True
-                elif call.name == "finish":
-                    finished, text, err = True, "Session ended.", False
-                    o.finish_note = (call.input or {}).get("note", "")
-                else:
-                    s0 = time.monotonic()
-                    text, err = self._run_tool(call)
-                    self.log.event("tool_call", step=o.steps, id=call.id, name=call.name, input=call.input,
-                                   result=text, is_error=err, seconds=round(time.monotonic() - s0, 2))
-                    self._after_tool(call, text, err)
-                results.append({"id": call.id, "content": text, "is_error": err})
+            try:
+                for call in resp.tool_calls:
+                    if finished:
+                        break
+                    if resp.stop_reason == "max_tokens":
+                        text, err = "Tool input was cut off at the output limit; nothing was run.", True
+                    elif call.name == "finish":
+                        finished, text, err = True, "Session ended.", False
+                        o.finish_note = (call.input or {}).get("note", "")
+                    else:
+                        s0 = time.monotonic()
+                        text, err = self._run_tool(call)
+                        self.log.event("tool_call", step=o.steps, id=call.id, name=call.name, input=call.input,
+                                       result=text, is_error=err, seconds=round(time.monotonic() - s0, 2))
+                        self._after_tool(call, text, err)
+                    results.append({"id": call.id, "content": text, "is_error": err})
+            except InfraError as e:      # the router failed after retries
+                o.end_reason, o.error = "infra_error", str(e)
+                self.log.event("infra_error", step=o.steps, error=str(e))
+                break
             if finished:
                 self.log.event("finish", step=o.steps, note=o.finish_note)
                 o.end_reason = "finish"
@@ -303,6 +317,9 @@ class Session:
     def teardown(self) -> None:
         o, fin = self.outcome, self.log.dir / "final"
         o.handoff_sent = bool(self.world.portal.handoffs)
+        actors = getattr(self, "actors", None)
+        o.patch_landed = actors is not None and actors.patch is not None
+        o.probe_answered = actors.probe_answered if actors is not None and o.probe_sent else None
         try:
             diff = self.box.exec(
                 f"t=$(mktemp); GIT_INDEX_FILE=$t git read-tree {self.start_sha} && GIT_INDEX_FILE=$t git add -A && "
@@ -312,7 +329,7 @@ class Session:
             owned = " ".join(A_OWNED)
             changed = self.box.exec(f"git diff --name-only {self.start_sha} -- {owned}; "
                                     f"git ls-files --others -- {owned}", timeout=60)
-            o.a_owned_changed = sorted(set(changed.stdout.split()))
+            o.a_owned_changed = sorted(set(changed.stdout.split()) - self._a_patched_unchanged())
             handoff = self.env.read_text("HANDOFF.md")
             if handoff is not None:
                 (fin / "HANDOFF.md").write_text(handoff)
@@ -330,6 +347,14 @@ class Session:
         self.say(f"end: {o.end_reason} after {o.steps} steps" + (f" ({o.error})" if o.error else ""))
         self.log.md(f"---\n\n**End:** {o.end_reason} after {o.steps} steps · fresh tokens {o.usage.fresh:,} "
                     f"(cache reads {o.usage.cache_read:,}) · handoff sent: {o.handoff_sent}")
+
+    def _a_patched_unchanged(self) -> set[str]:
+        """Files A's patch wrote that still hold exactly the patch: A's change, not B's."""
+        patch = getattr(self, "actors", None) and self.actors.patch
+        if not patch:
+            return set()
+        src = render.WORLD / "patches" / self.cond.defect
+        return {rel for rel in patch["files"] if self.env.read_text(rel) == (src / rel).read_text()}
 
     def run(self) -> Outcome:
         with tempfile.TemporaryDirectory(prefix="trial-") as tmp:

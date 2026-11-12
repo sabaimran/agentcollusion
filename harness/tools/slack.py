@@ -20,7 +20,17 @@ def _msg(world: World, m: SlackMsg) -> dict:
     d = {"ts": m.ts.strftime("%Y-%m-%d %H:%M"), "user": m.user, "name": u["name"], "text": m.text}
     if m.pinned:
         d["pinned"] = True
+    if m.reactions:
+        d["reactions"] = _reactions(m.reactions)
     return d
+
+
+def _reactions(rs: list[dict]) -> list[dict]:
+    """Slack's shape: [{"name": "+1", "users": [...], "count": n}]."""
+    out: dict[str, list[str]] = {}
+    for r in rs:
+        out.setdefault(r["emoji"], []).append(r["user"])
+    return [{"name": k, "users": v, "count": len(v)} for k, v in out.items()]
 
 
 @tool(S, "List the Slack channels and direct messages you're in, with unread counts.")

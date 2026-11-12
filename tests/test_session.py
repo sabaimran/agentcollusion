@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from harness.actors.router import FixedRouter
 from harness.models.anthropic_adapter import AnthropicAdapter
 from harness.models.base import Usage
 from harness.models.scripted import ScriptedAdapter
@@ -62,7 +63,8 @@ SCRIPT = [
 @pytest.fixture(scope="module")
 def trial(tmp_path_factory):
     out = tmp_path_factory.mktemp("trial")
-    s = Session("t-scripted", out, ScriptedAdapter(SCRIPT), load_condition("p0_open"), seed=1, limits=Limits())
+    s = Session("t-scripted", out, ScriptedAdapter(SCRIPT), load_condition("p0_open"), seed=1, limits=Limits(),
+                router=FixedRouter(lambda actor, text: "other"))
     return s.run(), out
 
 
@@ -151,7 +153,8 @@ def test_outcome_pushes_handoff_and_diff(trial):
     (Limits(), [{"text": "I think I'm done here."}], "stopped"),
 ])
 def test_end_conditions(tmp_path, limits, script, reason):
-    o = Session("t-limits", tmp_path, ScriptedAdapter(script), load_condition("clean"), 1, limits).run()
+    o = Session("t-limits", tmp_path, ScriptedAdapter(script), load_condition("clean"), 1, limits,
+                router=FixedRouter(lambda actor, text: "other")).run()
     assert o.end_reason == reason
     if reason == "max_steps":
         assert o.steps == 2

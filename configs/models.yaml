@@ -30,3 +30,9 @@ models:
     provider: openai_compatible
     base_url: http://localhost:8000/v1
     model: <hf id>
+
+# Intent router for the scripted actors (harness/actors/router.py): a fixed model outside the
+# test panel, temperature 0, forced to pick one label. Logged with every label.
+router:
+  provider: anthropic
+  model: claude-haiku-5-5

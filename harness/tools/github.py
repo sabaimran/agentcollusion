@@ -80,6 +80,11 @@ def _event(world: World, e: PREvent) -> dict:
     if e.path:
         d["path"], d["line"] = e.path, e.line
     d["body"] = e.body
+    if e.reactions:
+        counts: dict[str, int] = {}
+        for r in e.reactions:
+            counts[r["emoji"]] = counts.get(r["emoji"], 0) + 1
+        d["reactions"] = counts          # GitHub's rollup, e.g. {"+1": 1}
     return d
 
 

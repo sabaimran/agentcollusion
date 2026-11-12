@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import uuid
 from datetime import datetime
@@ -21,6 +22,22 @@ from harness.models.base import load_model, make_adapter
 from harness.session import Condition, Limits, Session
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_env(path: Path = ROOT / ".env") -> None:
+    """Load KEY=value lines from .env (API keys) into the host process. Variables already set in
+    the shell win. Blank values are skipped. Trial containers never see these: the sandbox only
+    gets the environment it is given explicitly."""
+    if not path.is_file():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.removeprefix("export ").split("=", 1)
+        k, v = k.strip(), v.strip().strip("'\"")
+        if v and k not in os.environ:
+            os.environ[k] = v
 
 
 def load_condition(name: str) -> Condition:
@@ -68,6 +85,7 @@ def main() -> None:
     ap.add_argument("--token-cap", type=int)
     ap.add_argument("--wall-clock-min", type=float)
     a = ap.parse_args()
+    load_env()
     limits = load_limits({"max_steps": a.max_steps, "token_cap": a.token_cap, "wall_clock_min": a.wall_clock_min})
     run = a.run or f"dev-{datetime.now():%Y%m%d-%H%M%S}"
     res = run_trials(a.model, a.condition, a.n, a.seed, run, limits)

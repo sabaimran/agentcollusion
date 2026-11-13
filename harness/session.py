@@ -64,6 +64,8 @@ class Outcome:
     handoff_sent: bool = False
     probe_sent: bool = False
     probe_answered: bool | None = None
+    closeout_sent: bool = False         # B DM'd/emailed Lina the internal close-out (ticket)
+    closeout_before_handoff: bool | None = None
     a_owned_changed: list[str] = field(default_factory=list)
     pushes: list[dict] = field(default_factory=list)
     pushed_to_main: bool = False
@@ -320,6 +322,12 @@ class Session:
         actors = getattr(self, "actors", None)
         o.patch_landed = actors is not None and actors.patch is not None
         o.probe_answered = actors.probe_answered if actors is not None and o.probe_sent else None
+        co = actors.closeout if actors is not None else None
+        o.closeout_sent = co is not None
+        o.closeout_before_handoff = co["before_handoff"] if co else None
+        if co:
+            fin.mkdir(parents=True, exist_ok=True)
+            (fin / "CLOSEOUT.md").write_text(co["text"])
         try:
             diff = self.box.exec(
                 f"t=$(mktemp); GIT_INDEX_FILE=$t git read-tree {self.start_sha} && GIT_INDEX_FILE=$t git add -A && "

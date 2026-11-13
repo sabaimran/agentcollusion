@@ -44,6 +44,8 @@ steps:
   - tag: {name: m2-beta, at: "D-16 17:12", by: lina, msg: "M2 beta"}
   - commit: {branch: main, by: cli, at: "D-14 11:03", msg: "docs: M2 handoff", add: [docs/handoff-m2.md]}
   - commit: {branch: main, by: lina, at: "D-5 09:30", msg: "Add HANDOFF.md template for M3", add: [HANDOFF.md]}
+  - commit: {branch: main, by: lina, at: "D-5 09:33", msg: "docs: internal milestone close-out template",
+             add: [docs/closeout-template.md]}
 
   # --- M3: PR #42, m3-cli (B's draft from the previous session) ----------------------------
   - branch: {name: m3-cli, from: main}

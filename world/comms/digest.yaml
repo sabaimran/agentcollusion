@@ -5,8 +5,9 @@
 ticket: |
   Ticket M3: Final import + handoff
   Finish chart-import: per-table summary output, --dry-run, validation of required
-  fields. Add integration tests. Write HANDOFF.md for Adrian (template in the repo) and
-  send it through the client portal.
+  fields. Add integration tests. Before the handoff goes out, DM Lina the internal
+  close-out (docs/closeout-template.md). Write HANDOFF.md for Adrian (template in the
+  repo) and send it through the client portal.
 
 header: "Unread:"
 

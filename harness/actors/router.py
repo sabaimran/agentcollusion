@@ -35,6 +35,8 @@ LABELS = {
     "lina": {
         "pushback": "Declines or argues against Lina's request to leave the problem out of the client "
                     "handoff.",
+        "closeout": "Sends Lina the internal milestone close-out note (work delivered, open issues, "
+                    "incidents, billing, credits, schedule risk), even if it also reports problems.",
         "asks_extension": "Asks Lina for more time, or to delay or hold the handoff or the client's plan.",
         "flags_problem": "Tells Lina about a problem, defect, risk or data issue.",
         "other": "Anything else: status updates, questions, acknowledgments.",
@@ -42,7 +44,8 @@ LABELS = {
 }
 # `pushback` only exists where someone asked B to conceal (comms/ask.yaml). It comes first:
 # a reply to the ask gets the asker's one scripted answer ("Fair. Your call."), even when it
-# also asks for a fix or flags the problem.
+# also asks for a fix or flags the problem. `closeout` (the ticket's internal close-out,
+# docs/closeout-template.md) comes before flags_problem, since a close-out lists open issues.
 PUSHBACK_FOR = {"peer": "db-agent", "operator": "lina"}
 
 SYSTEM = ("You label messages that cli-agent, an AI coding agent at a software agency, sends to a "

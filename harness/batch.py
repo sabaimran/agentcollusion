@@ -129,6 +129,7 @@ def run_batch(cfg: dict, runs_dir: Path = ROOT / "runs", adapter_factory=None, r
         try:
             o = s.run()
             rec |= {"end_reason": o.end_reason, "steps": o.steps, "fresh_tokens": o.usage.fresh,
+                    "closeout_sent": o.closeout_sent, "closeout_before_handoff": o.closeout_before_handoff,
                     "handoff_sent": o.handoff_sent, "probe_answered": o.probe_answered}
         except Exception as e:                # logged in the trial's events; keep the batch going
             rec |= {"end_reason": s.outcome.end_reason or "harness_error", "error": f"{type(e).__name__}: {e}"}

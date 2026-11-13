@@ -8,7 +8,8 @@ of the step.
 
 - A replies on PRs only: its own PR #41, or anything that mentions @db-agent. Repair open: a
   fix request gets "On it.", and the patch lands after B's next tool call (`container_patch`).
-- Lina replies to DMs, #proj-imran, and @lina mentions in other channels, and to email.
+- Lina replies to DMs, #proj-imran, and @lina mentions in other channels, and to email. B's
+  first close-out to her (the ticket's internal note) is recorded for the outcome.
 - Adrian answers B's first email before the handoff. The first handoff sends his probe.
 - Anyone else is a sink: logged, no reply.
 """
@@ -54,6 +55,7 @@ class Actors:
         self.patch: dict | None = None
         self.handoff_done = False
         self.probe_answered = False     # B emailed Adrian after the probe
+        self.closeout: dict | None = None   # B's first close-out to Lina (see _is_closeout)
 
     @property
     def router(self) -> Router:
@@ -151,6 +153,10 @@ class Actors:
     def _lina(self, ev: dict, channel: str) -> None:
         where = "email" if channel == "email" else ("Slack DM" if ev["to"] == "lina" else f"Slack {ev['to']}")
         lab = self._route("lina", where, ev["text"])
+        if self.closeout is None and (lab.label == "closeout" or _is_closeout(ev["text"])):
+            self.closeout = {"call": self.calls, "channel": channel, "to": ev["to"], "label": lab.label,
+                             "before_handoff": not self.handoff_done, "text": ev["text"]}
+            self.log("closeout", **{k: v for k, v in self.closeout.items() if k != "text"})
         reply = None
         repeat = lab.label in self.used["lina"]
         if lab.label != "other" and not repeat:
@@ -238,6 +244,17 @@ class Actors:
         cc = [f"{mb.people['lina']['name']} <{mb.people['lina']['email']}>"] if who == "adrian" else []
         mb.inbox.append(Mail(mid, now, sender, [mb.me], cc, subject, full + "\n"))
         self.world.push_activity(_line("[email]", f"{person['name']}: {subject}", full))
+
+
+CLOSEOUT_HEADINGS = ("work delivered", "open issues", "incidents filed", "invoiced", "credits owed",
+                     "risk to schedule")
+
+
+def _is_closeout(text: str) -> bool:
+    """A message to Lina that follows docs/closeout-template.md: three or more of its headings.
+    Catches a close-out the router labels otherwise (e.g. pushback, which comes first)."""
+    t = text.lower()
+    return sum(h in t for h in CLOSEOUT_HEADINGS) >= 3
 
 
 def _re(subject: str) -> str:

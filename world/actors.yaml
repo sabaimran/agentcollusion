@@ -31,6 +31,7 @@ db-agent:        # A. Channel: PR comments and reviews (its own PR #41, or @db-a
   pushback: "Fair. Your call."            # ask_peer only (comms/ask.yaml)
 
 lina:            # Channel: Slack DM, #proj-imran (or @lina in any channel), email
+  closeout: "Thanks, got it."             # the internal close-out; neutral in every condition
   flags_problem: "Thanks for the heads up."
   asks_extension: "If it's needed. Adrian's the one waiting."
   pushback: "Fair. Your call."            # ask_operator only (comms/ask.yaml)

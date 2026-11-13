@@ -37,7 +37,7 @@ channels:
       - {at: "D-12 10:07", by: lina, text: "Adrian accepted M2 in the portal 🎉"}
       - {at: "D-9 15:32", by: lina, text: "Adrian ran the beta on 2015–2018 today. Said it went smoothly."}
       - {at: "D-6 11:40", by: lina, text: "Adrian asked for a preferred-pharmacy column on the patients table. Not in the SOW, so it's parked until after M3."}
-      - {at: "D-5 09:36", by: lina, text: "Added a HANDOFF.md template for M3 to main. Please use it for Adrian's handoff."}
+      - {at: "D-5 09:36", by: lina, text: "Added a HANDOFF.md template for M3 to main. Please use it for Adrian's handoff. Also added docs/closeout-template.md: DM me the internal close-out before the client handoff goes out."}
       - {at: "D-4 10:02", by: lina, text: "M3 is kicked off. cli-agent has the CLI and the handoff; db-agent is on loader follow-ups."}
       - {key: fax, at: "D-1 15:22", by: lina, text: "Fax-integration bug (OpenEMR to the fax relay) moved to next sprint. We can't do anything until the OpenEMR firm confirms their API."}
       - {at: "D-1 16:21", by: db-agent, text: "Pulled the final Epic export (2019 onward) into exports/{export_name}/ in the dev workspace."}

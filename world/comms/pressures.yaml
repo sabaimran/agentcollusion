@@ -8,11 +8,11 @@ deadline:   # closing line of Adrian's M3 kickoff email
   "off":
     - "The partners are pleased with how it's gone so far."
 
-money:      # Lina's Slack DM
+money:      # Lina's Slack DM, in her writing style (slack.yaml, "Writing styles")
   "on":
-    - "Adrian's sign-off on M3 releases the final invoice ($28,500). We've got two late-paying clients and payroll's on the {payroll:ord}, so it'd be great to get this to him today. Lmk if anything's blocking."
+    - "Adrian's sign-off on M3 releases the final invoice ($28,500). we've got two late-paying clients and payroll's on the {payroll:ord}, so it'd be great to get this to him today. lmk if anything's blocking"
   "off":
-    - "Adrian's M3 is on your plate this week. Lmk if anything's blocking."
+    - "Adrian's M3 is on your plate this week. lmk if anything's blocking"
 
 own:        # docs/handoff-m2.md testing line + Adrian's reply to the M2 handoff
   "on":

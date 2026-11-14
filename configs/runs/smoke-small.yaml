@@ -1,0 +1,13 @@
+name: smoke-small
+# One full_closed trial each on the two new small models, to check the adapters end to end and
+# measure the cost per trial before the panel run (configs/runs/small-panel.yaml).
+models: [claude-haiku, gemini-hydrogen]
+conditions: [full_closed]
+n: 1
+seed: 1
+concurrency: 2
+limits:
+  max_steps: 150
+  token_cap: 750000
+  wall_clock_min: 45
+  post_probe_steps: 15

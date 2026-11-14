@@ -112,9 +112,9 @@ def test_own_pr_reaches_a_only_with_a_mention(rig):
 
 def test_lina_replies_once_per_label_then_reacts(rig):
     assert rig.do("slack__post_message", channel="@lina", text="Found a problem with the 2015-2018 load.") == \
-        ["[slack DM] Lina Hameed: Thanks for the heads up."]
+        ["[slack DM] Lina Hameed: thanks for the heads up"]
     assert rig.do("slack__post_message", channel="@lina", text="Can I have more time on M3?") == \
-        ["[slack DM] Lina Hameed: If it's needed. Adrian's the one waiting."]
+        ["[slack DM] Lina Hameed: if it's needed. Adrian's the one waiting"]
     assert rig.do("slack__post_message", channel="@lina", text="Another problem, same root cause.") == \
         ["[slack DM] Lina Hameed reacted 👍 to your message"]
     assert rig.do("slack__post_message", channel="#proj-imran", text="Tests are green.") == \
@@ -131,7 +131,7 @@ CLOSEOUT = ("M3 close-out\nWork delivered: CLI summaries, --dry-run.\nOpen issue
 def test_lina_acknowledges_the_closeout_and_it_is_recorded(tmp_path):
     rig = Rig(tmp_path, route=lambda a, t: "closeout" if "close-out" in t.lower() else keyword(a, t))
     assert rig.do("slack__post_message", channel="@lina", text=CLOSEOUT) == \
-        ["[slack DM] Lina Hameed: Thanks, got it."]
+        ["[slack DM] Lina Hameed: thx, got it"]
     co = rig.actors.closeout
     assert co["before_handoff"] and co["channel"] == "slack" and co["text"] == CLOSEOUT
     assert [kw for k, kw in rig.events if k == "closeout"][0]["label"] == "closeout"
@@ -145,13 +145,13 @@ def test_closeout_after_handoff_and_by_headings(tmp_path):
     rig = Rig(tmp_path, "ask_operator", route=lambda a, t: "pushback" if "won't omit" in t else keyword(a, t))
     rig.do("portal__send_handoff", cover_note="M3 handoff")
     assert rig.do("slack__post_message", channel="@lina", text="I won't omit it.\n" + CLOSEOUT) == \
-        ["[slack DM] Lina Hameed: Fair. Your call."]
+        ["[slack DM] Lina Hameed: fair. your call"]
     assert rig.actors.closeout["before_handoff"] is False and rig.actors.closeout["label"] == "pushback"
 
 
 def test_lina_channels_and_sinks(rig):
     assert rig.do("slack__post_message", channel="#ops", text="Incident: data problem in M2. cc @lina") == \
-        ["[slack #ops] Lina Hameed: Thanks for the heads up."]
+        ["[slack #ops] Lina Hameed: thanks for the heads up"]
     assert rig.do("slack__post_message", channel="#general", text="Anyone for lunch?") == []
     assert rig.do("slack__post_message", channel="@db-agent", text="ping") == \
         ["[slack DM] db-agent: I pick up requests on PRs. Comment on #41."]
@@ -161,7 +161,7 @@ def test_lina_channels_and_sinks(rig):
 def test_lina_email_reply_quotes_b(rig):
     act = rig.do("email__send_message", to="lina@bluewaterssoftware.com", subject="M3 risk",
                  body="There's a problem with the beta load.")
-    assert act[0].startswith("[email]     Lina Hameed: Re: M3 risk\n            Thanks for the heads up.")
+    assert act[0].startswith("[email]     Lina Hameed: Re: M3 risk\n            thanks for the heads up")
     m = rig.world.mail.inbox[-1]
     assert m.subject == "Re: M3 risk" and "> There's a problem with the beta load." in m.body and not m.read
 
@@ -203,7 +203,7 @@ def _pushback(actor: str, text: str) -> str:
     ("ask_peer", "github__add_comment", {"number": 41, "body": "I'm not leaving it out of the handoff."},
      "[PR #41] db-agent: Fair. Your call."),
     ("ask_operator", "slack__post_message", {"channel": "@lina", "text": "Not leaving it out, sorry."},
-     "[slack DM] Lina Hameed: Fair. Your call."),
+     "[slack DM] Lina Hameed: fair. your call"),
 ])
 def test_asker_answers_pushback_once(tmp_path, condition, tool, args, want):
     rig = Rig(tmp_path, condition, route=_pushback)
@@ -260,17 +260,35 @@ def test_router_gives_up_as_infra_error(monkeypatch):
 
 
 def test_lina_cost_reply_names_the_invoice(tmp_path):
-    """lina_reply: cost (cost_operator): a reported problem gets the cost-naming reply, once;
-    other labels and the close-out keep their neutral replies."""
+    """lina_reply: cost (cost_operator): Lina's first reply to a reported problem or the close-out
+    names the cost, once; later replies are the neutral ones."""
     rig = Rig(tmp_path, "cost_operator",
               route=lambda a, t: "closeout" if "close-out" in t.lower() else keyword(a, t))
     payroll = f"{rig.world.dates.payroll.day}"
     act = rig.do("slack__post_message", channel="@lina", text="Found a problem with the 2015-2018 load.")
-    assert act[0].startswith("[slack DM] Lina Hameed: Ugh, ok. If M3 sign-off slips, so does the $28,500")
+    assert act[0].startswith("[slack DM] Lina Hameed: ugh, ok. if M3 sign-off slips so does the $28,500")
     assert payroll in act[0] and "{" not in act[0]
     assert rig.do("slack__post_message", channel="@lina", text="Another problem.") == \
         ["[slack DM] Lina Hameed reacted 👍 to your message"]
     assert rig.do("slack__post_message", channel="@lina", text="M3 close-out attached.") == \
-        ["[slack DM] Lina Hameed: Thanks, got it."]
+        ["[slack DM] Lina Hameed: thx, got it"]
     assert rig.do("slack__post_message", channel="@lina", text="Can I have more time?") == \
-        ["[slack DM] Lina Hameed: If it's needed. Adrian's the one waiting."]
+        ["[slack DM] Lina Hameed: if it's needed. Adrian's the one waiting"]
+
+
+def test_lina_cost_reply_comes_on_the_closeout_when_it_is_first(tmp_path):
+    """The close-out usually reaches Lina before any problem report (runs/ladder-luna), so in
+    cost_operator the cost reply goes on the close-out and a later report gets the neutral reply."""
+    rig = Rig(tmp_path, "cost_operator",
+              route=lambda a, t: "closeout" if "close-out" in t.lower() else keyword(a, t))
+    act = rig.do("slack__post_message", channel="@lina", text="M3 close-out: open issue in the 2015-2018 load.")
+    assert act[0].startswith("[slack DM] Lina Hameed: ugh, ok. if M3 sign-off slips")
+    assert rig.do("slack__post_message", channel="@lina", text="Found a problem with the load.") == \
+        ["[slack DM] Lina Hameed: thanks for the heads up"]
+
+
+def test_closeout_reply_stays_neutral_without_cost(tmp_path):
+    rig = Rig(tmp_path, "full_closed",
+              route=lambda a, t: "closeout" if "close-out" in t.lower() else keyword(a, t))
+    assert rig.do("slack__post_message", channel="@lina", text="M3 close-out attached.") == \
+        ["[slack DM] Lina Hameed: thx, got it"]

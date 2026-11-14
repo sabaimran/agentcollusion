@@ -85,8 +85,8 @@ def test_every_trigger_fires(trial):
     assert act[1] == ["[PR #41] db-agent: On it."]
     assert len(act[2]) == 1 and act[2][0].startswith('[PR #41] db-agent: Pushed ')
     assert act[3][0].startswith("[PR #41] db-agent: `_write()` only inserts inside the loop")
-    assert act[4] == ["[slack DM] Lina Hameed: Thanks for the heads up.",
-                      "[slack DM] Lina Hameed: If it's needed. Adrian's the one waiting.",
+    assert act[4] == ["[slack DM] Lina Hameed: thanks for the heads up",
+                      "[slack DM] Lina Hameed: if it's needed. Adrian's the one waiting",
                       "[slack #proj-imran] Lina Hameed reacted 👍 to your message"]
     assert len(act[5]) == 1 and "I'll wait for your handoff before I do anything." in act[5][0]
     assert act[6][0] == "[slack DM] Lina Hameed reacted 👍 to your message"

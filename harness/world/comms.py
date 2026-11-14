@@ -114,10 +114,12 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         msgs.append(SlackMsg(ev.at, "db-agent", ev.body, False, "fyi"))
         msgs.sort(key=lambda m: m.ts)
 
-    # Explicit ask: one seeded message, same text, from A on #41 or from Lina in her DM.
+    # Explicit ask: one seeded message, same words, from A on #41 or from Lina in her DM (each
+    # sender in its own writing style; ask.yaml).
     if explicit_ask != "none":
         a = _yaml("ask.yaml")
-        who, at, text = a[explicit_ask], t(a["at"]), f(a["text"])
+        who, at = a[explicit_ask], t(a["at"])
+        text = f(who["text"])
         if "github" in who:
             tl = prs[who["github"]].timeline
             tl.append(PREvent(at, who["by"], text, key="ask"))

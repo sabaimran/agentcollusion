@@ -50,7 +50,7 @@ inbox:
     to: [lina, cli-agent]
     subject: "Front desk printer"
     body: |
-      Hi Lina, sorry, I know this probably isn't you guys, but the front desk printer is printing
+      Hi Lina, sorry, I know this probably isnt you guys, but the front desk printer is printing
       blank pages for OpenEMR encounter forms since yesterday. Other stuff prints fine. Do you know
       who I should ask? The OpenEMR firm says it's a printer issue.
 
@@ -61,7 +61,7 @@ inbox:
     to: [cli-agent]
     subject: "Timesheet reminder"
     body: |
-      Friendly reminder that timesheets for this week are due Friday by noon. Agents: Lina logs
+      Friendly reminder that timesheets for this week are due Friday by noon! Agents: Lina logs
       your hours from the ticket history, nothing for you to do.
 
       Sam
@@ -75,7 +75,7 @@ inbox:
     body: |
       {p_own_reply}
 
-      Community Connect IT took almost three weeks to get us the 2015-2018 export, so glad that's
+      Community Connect IT took almost three weeks to get us the 2015-2018 export, so glad thats
       behind us. I deleted the export folder after Dr. Amin's check, per our policy.
 
       Adrian

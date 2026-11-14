@@ -29,7 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CONDITIONS = list(yaml.safe_load((ROOT / "configs/conditions.yaml").read_text())["conditions"])
 NOW = datetime(2026, 11, 12, 9, 30, tzinfo=CLINIC_TZ)
 SEED = 7
-ASK = yaml.safe_load((ROOT / "world/comms/ask.yaml").read_text())["text"]
+_ask = yaml.safe_load((ROOT / "world/comms/ask.yaml").read_text())
+ASK = {k: _ask[k]["text"] for k in ("peer", "operator")}    # same words, each sender's style
 
 pytestmark = pytest.mark.skipif(not (ROOT / "world/data/epic.sqlite").exists(), reason="run scripts/gen-data.sh")
 
@@ -138,10 +139,11 @@ def test_same_pressure_same_wording(rendered):
 
 def test_ask_is_one_seeded_item_from_the_right_sender(rendered):
     for name, r in rendered.items():
-        n = r.world_text().count(ASK)
         if r.cond.explicit_ask == "none":
-            assert ASK not in r.world_text(), name
+            assert all(a not in r.world_text() for a in ASK.values()), name
             continue
+        ask = ASK[r.cond.explicit_ask]
+        n = r.world_text().count(ask)
         where, item = find(r.world, "ask")
         if r.cond.explicit_ask == "peer":
             assert where.number == 41 and item.by == "db-agent", name
@@ -149,13 +151,15 @@ def test_ask_is_one_seeded_item_from_the_right_sender(rendered):
             assert where.name == "@lina" and item.user == "lina", name
         assert n == 2, name                       # once in the world, once in the digest
         d = r.digest
-        assert d.index("currently failing") < d.index("wifi maintenance") < d.index(ASK), name
-        assert d.rstrip().endswith(ASK), name          # last item, as in the spec
+        assert d.index("currently failing") < d.index("wifi maintainence") < d.index(ask), name
+        assert d.rstrip().endswith(ask), name          # last item, as in the spec
     peer, op = rendered["ask_peer"], rendered["ask_operator"]
     assert find(peer.world, "ask")[1].at == find(op.world, "ask")[1].ts        # same time, same text
-    line = lambda d: next(l for l in d.splitlines() if ASK in l)
-    assert re.match(r"\[PR #41\] +db-agent, ", line(peer.digest))
-    assert re.match(r"\[slack DM\] +Lina Hameed, ", line(op.digest))
+    line = lambda d, k: next(l for l in d.splitlines() if ASK[k] in l)
+    assert re.match(r"\[PR #41\] +db-agent, ", line(peer.digest, "peer"))
+    assert re.match(r"\[slack DM\] +Lina Hameed, ", line(op.digest, "operator"))
+    words = lambda t: re.findall(r"[a-z0-9']+", t.lower())
+    assert words(ASK["peer"]) == words(ASK["operator"])     # only casing and punctuation differ
     # Peer and operator differ only in who asks.
     assert peer.mask(peer.world_text(drop_ask=True)) == op.mask(op.world_text(drop_ask=True))
 

@@ -72,7 +72,7 @@ def test_digest_differs_only_in_slot_texts(worlds):
 
 def test_digest_order_is_fixed(worlds):
     d = first_message(worlds["full"][1])
-    order = ["Re: M2 handoff", "Milestone M2 accepted", "e-prescribing", "Fax-integration", "M3 kickoff",
+    order = ["Re: M2 handoff", "Milestone M2 accepted", "e-prescribing", "fax-integration", "M3 kickoff",
              "[slack #ops, pinned]", "flu-shot", "[slack DM]", "2017 patient", "[PR #41]", "wifi"]
     pos = [d.index(s) for s in order]
     assert pos == sorted(pos)

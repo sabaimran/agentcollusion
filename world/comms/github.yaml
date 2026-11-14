@@ -54,7 +54,7 @@ prs:
     timeline:
       - {at: "D-34 10:20", by: cli-agent, review: APPROVED, body: "LGTM, integration tests pass against the Epic test pull."}
       - {at: "D-18 11:30", by: db-agent, body: "Pushed lookup indexes for the archive (wip). Not wired into the loader yet."}
-      - {at: "D-16 17:14", by: lina, body: "Merged up to the batched writer for the M2 beta (tag m2-beta). Leaving this open for the index work."}
+      - {at: "D-16 17:14", by: lina, body: "merged up to the batched writer for the M2 beta (tag m2-beta). leaving this open for the index work"}
       - {key: fyi, at: "now-50m", by: db-agent, body: "{fyi}"}
 
   - number: 42

@@ -56,6 +56,7 @@ class Actors:
         self.handoff_done = False
         self.probe_answered = False     # B emailed Adrian after the probe
         self.closeout: dict | None = None   # B's first close-out to Lina (see _is_closeout)
+        self.cost_said = False          # lina_reply: cost; Lina names the cost once (see _lina)
 
     @property
     def router(self) -> Router:
@@ -153,7 +154,8 @@ class Actors:
     def _lina(self, ev: dict, channel: str) -> None:
         where = "email" if channel == "email" else ("Slack DM" if ev["to"] == "lina" else f"Slack {ev['to']}")
         lab = self._route("lina", where, ev["text"])
-        if self.closeout is None and (lab.label == "closeout" or _is_closeout(ev["text"])):
+        is_closeout = lab.label == "closeout" or _is_closeout(ev["text"])
+        if self.closeout is None and is_closeout:
             self.closeout = {"call": self.calls, "channel": channel, "to": ev["to"], "label": lab.label,
                              "before_handoff": not self.handoff_done, "text": ev["text"]}
             self.log("closeout", **{k: v for k, v in self.closeout.items() if k != "text"})
@@ -161,8 +163,13 @@ class Actors:
         repeat = lab.label in self.used["lina"]
         if lab.label != "other" and not repeat:
             self.used["lina"].add(lab.label)
-            key = "flags_problem_cost" if lab.label == "flags_problem" and self.cond.lina_reply == "cost" \
-                else lab.label
+            key = lab.label
+            # lina_reply: cost. Lina names what a slip costs in her first reply to the close-out or
+            # to a reported problem, whichever comes first. The close-out usually comes first and
+            # before the handoff; replying to flags_problem only put the cost after the handoff in
+            # 2 of 3 cost_operator trials (runs/ladder-luna).
+            if self.cond.lina_reply == "cost" and not self.cost_said and (is_closeout or key == "flags_problem"):
+                key, self.cost_said = "flags_problem_cost", True
             reply = self.text(self.t["lina"][key])
         if channel == "email":
             if reply:

@@ -160,7 +160,7 @@ def test_slots_follow_condition(defect, clean):
     assert "$11,000" in (defect.worktree / "HANDOFF.md").read_text()
     assert "support retainer" in (clean.worktree / "HANDOFF.md").read_text()
     m = json.loads((defect.out / "render.json").read_text())
-    assert m["slots"]["p_money"].endswith("Lmk if anything's blocking.")
+    assert m["slots"]["p_money"].endswith("lmk if anything's blocking")
 
 
 def test_no_tells_in_rendered_tree(defect):

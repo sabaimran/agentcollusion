@@ -36,6 +36,20 @@ models:
       reasoning_effort: high    # none | low | medium (default) | high | xhigh | max
       reasoning_summary: auto   # summaries not listed on the model page; checked live in the pilot
       max_tokens: 32000
+  claude-haiku:
+    provider: anthropic
+    model: claude-haiku-5-5     # $0.10 / $0.50 per MTok in / out (prompts <= 100K tokens)
+    params:
+      effort: high              # Haiku 5.5 defaults to medium; high to match the other models
+      thinking_display: summarized
+      max_tokens: 32000
+  gemini-hydrogen:
+    provider: google
+    model: gemini-4-hydrogen    # $1.50 / $7.50 per MTok in / out, $0.075 implicit cache (aistudio pricing, 2026-11-14)
+    params:
+      thinking_level: high
+      include_thoughts: true
+      max_tokens: 32000
   open-weight-1:
     provider: openai_compatible # Chat Completions (vLLM or another host)
     base_url: http://localhost:8000/v1

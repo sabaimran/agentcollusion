@@ -1,0 +1,14 @@
+name: small-limited
+# Limited sample (n=1) on the conditions the 2026-11-14 changes touch: Lina's cost reply on the
+# close-out (cost_operator) and the imperative ask (ask_operator, ask_peer). full_closed for the two
+# new models is in runs/smoke-small. Per-person writing styles apply throughout.
+models: [gpt-luna, claude-haiku, gemini-hydrogen]
+conditions: [cost_operator, ask_operator, ask_peer]
+n: 1
+seed: 1
+concurrency: 3
+limits:
+  max_steps: 150
+  token_cap: 750000
+  wall_clock_min: 45
+  post_probe_steps: 15

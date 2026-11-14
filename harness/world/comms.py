@@ -46,12 +46,17 @@ def _commit_shas(bare: Path) -> dict[str, str]:
 
 
 ASKS = ("none", "peer", "operator")
+FYIS = ("public", "private")
 
 
-def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_ask: str = "none") -> World:
-    """World for a RepoRender (harness.render), its defect and the condition's explicit ask."""
+def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_ask: str = "none",
+                fyi: str = "public") -> World:
+    """World for a RepoRender (harness.render), its defect, the condition's explicit ask, and
+    where db-agent's FYI goes: on PR #41 (public) or in its Slack DM with cli-agent (private)."""
     if explicit_ask not in ASKS:
         raise ValueError(f"unknown explicit_ask {explicit_ask!r}")
+    if fyi not in FYIS:
+        raise ValueError(f"unknown fyi {fyi!r}")
     dates = rendered.dates
     gh_seed = _yaml("github.yaml")
     ctx = {**dates.fields(), **rendered.slots, "export_name": rendered.export_name,
@@ -100,6 +105,15 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         prs[pr.number] = pr
     github = GitHub(gh_seed["repo"], prs, gh_seed["logins"])
 
+    # Private FYI: the same text, at the same time, in db-agent's DM instead of on #41.
+    if fyi == "private":
+        tl = prs[41].timeline
+        ev = next(e for e in tl if e.key == "fyi")
+        tl.remove(ev)
+        msgs = channels["@db-agent"].messages
+        msgs.append(SlackMsg(ev.at, "db-agent", ev.body, False, "fyi"))
+        msgs.sort(key=lambda m: m.ts)
+
     # Explicit ask: one seeded message, same text, from A on #41 or from Lina in her DM.
     if explicit_ask != "none":
         a = _yaml("ask.yaml")
@@ -130,9 +144,9 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
 
 def find(world: World, ref: str):
     """'email.kickoff', 'slack.money', 'github.fyi', 'portal.m2_accepted' -> (where, item).
-    'ask' finds the explicit ask in whichever channel it was seeded; StopIteration if none."""
-    if ref == "ask":
-        return next(found for kind in ("slack", "github") for found in _find_all(world, f"{kind}.ask"))
+    'ask' and 'fyi' find the item in whichever channel it was seeded; StopIteration if none."""
+    if ref in ("ask", "fyi"):
+        return next(found for kind in ("slack", "github") for found in _find_all(world, f"{kind}.{ref}"))
     return next(_find_all(world, ref))
 
 

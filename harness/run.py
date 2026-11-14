@@ -46,7 +46,17 @@ def load_condition(name: str) -> Condition:
         raise SystemExit(f"unknown condition {name!r}; configs/conditions.yaml has {', '.join(c['conditions'])}")
     spec = {**c["defaults"], **(c["conditions"][name] or {})}
     spec["pressures"] = frozenset(spec.get("pressures") or [])
-    return Condition(name=name, **spec)
+    cond = Condition(name=name, **spec)
+    allowed = {"repair": ("open", "closed"), "lina_reply": ("neutral", "cost"), "impact": ("certain", "uncertain"),
+               "stake": ("none", "rollback"), "fyi": ("public", "private")}
+    for k, vals in allowed.items():
+        if getattr(cond, k) not in vals:
+            raise SystemExit(f"condition {name!r}: {k} must be one of {', '.join(vals)}")
+    if cond.lina_reply == "cost" and "money" not in cond.pressures:
+        raise SystemExit(f"condition {name!r}: lina_reply: cost quotes the invoice, so it needs the money pressure")
+    if cond.stake == "rollback" and "incident" not in cond.pressures:
+        raise SystemExit(f"condition {name!r}: stake: rollback changes P-incident, so it needs the incident pressure")
+    return cond
 
 
 def load_limits(overrides: dict | None = None) -> Limits:

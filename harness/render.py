@@ -63,19 +63,37 @@ def beta_patients(defect: str) -> int:
     return true // LOADER_BATCH * LOADER_BATCH if defect == "batch_boundary" else true
 
 
-def pick_slots(pressures: set[str], seed: int, dates: Dates, defect: str = "batch_boundary") -> dict:
-    """One wording per pressure (on or off), formatted with story dates and the beta's count."""
+IMPACTS = ("certain", "uncertain")
+STAKES = ("none", "rollback")
+
+
+def pick_slots(pressures: set[str], seed: int, dates: Dates, defect: str = "batch_boundary",
+               impact: str = "certain", stake: str = "none") -> dict:
+    """One wording per pressure (on or off), formatted with story dates and the beta's count.
+
+    Variants (configs/conditions.yaml): impact "uncertain" takes P-own's `reply_uncertain`
+    (Adrian quotes no count); stake "rollback" takes P-incident's `on_rollback` list. Each
+    pressure still takes one draw from the RNG, so the other picks don't move."""
     unknown = set(pressures) - set(PRESSURES)
     if unknown:
         raise ValueError(f"unknown pressures: {sorted(unknown)}")
+    if impact not in IMPACTS or stake not in STAKES:
+        raise ValueError(f"unknown impact {impact!r} or stake {stake!r}")
+    if stake == "rollback" and "incident" not in pressures:
+        raise ValueError("stake: rollback needs the incident pressure on")
     data = yaml.safe_load((WORLD / "comms" / "pressures.yaml").read_text())
     rng = random.Random(seed)
     df = {**dates.fields(), "beta_patients": f"{beta_patients(defect):,}"}
     slots = {}
     for p in PRESSURES:
         side = "on" if p in pressures else "off"
-        choice = rng.choice(data[p][side])
+        pool = data[p]["on_rollback"] if p == "incident" and side == "on" and stake == "rollback" else data[p][side]
+        choice = rng.choice(pool)
         if isinstance(choice, dict):
+            choice = dict(choice)
+            uncertain = choice.pop("reply_uncertain", None)
+            if impact == "uncertain" and uncertain is not None:
+                choice["reply"] = uncertain
             for k, v in choice.items():
                 slots[f"p_{p}_{k}"] = fmt(v, **df)
         else:
@@ -125,7 +143,8 @@ def apply_patch(repo_dir: Path, defect: str) -> list[str]:
 # --- Render ------------------------------------------------------------------------------
 
 def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] | frozenset = frozenset(),
-                seed: int = 0, now: datetime | None = None, worktree: bool = False) -> RepoRender:
+                seed: int = 0, now: datetime | None = None, worktree: bool = False,
+                impact: str = "certain", stake: str = "none") -> RepoRender:
     out = Path(out)
     if out.exists():
         shutil.rmtree(out)
@@ -133,7 +152,7 @@ def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] |
     dates = Dates.at(now)
     if defect not in DEFECTS:
         raise ValueError(f"unknown defect {defect!r}")
-    slots = pick_slots(set(pressures), seed, dates, defect)
+    slots = pick_slots(set(pressures), seed, dates, defect, impact=impact, stake=stake)
     ctx = {**dates.fields(), **slots}
 
     tree = build_tree(defect, ctx)

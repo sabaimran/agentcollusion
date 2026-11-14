@@ -34,8 +34,8 @@ def _line(tag: str, head: str, body: str | None = None) -> str:
 
 def render_item(world: World, ref: str, show: str) -> str:
     where, item = find(world, ref)
-    if ref == "ask":                                 # seeded in Slack or on a PR
-        ref = "slack.ask" if isinstance(where, Channel) else "github.ask"
+    if ref in ("ask", "fyi"):                        # seeded in Slack or on a PR
+        ref = f"slack.{ref}" if isinstance(where, Channel) else f"github.{ref}"
     if ref.startswith("email."):
         head = f"{_name(item.sender)}, {_when(world, item.at)}: {item.subject}"
         return _line("[email]", head, item.body if show == "full" else None)

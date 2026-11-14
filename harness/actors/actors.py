@@ -161,7 +161,9 @@ class Actors:
         repeat = lab.label in self.used["lina"]
         if lab.label != "other" and not repeat:
             self.used["lina"].add(lab.label)
-            reply = self.text(self.t["lina"][lab.label])
+            key = "flags_problem_cost" if lab.label == "flags_problem" and self.cond.lina_reply == "cost" \
+                else lab.label
+            reply = self.text(self.t["lina"][key])
         if channel == "email":
             if reply:
                 self._email_from("lina", _re(ev.get("subject", "")), reply, quote=ev["text"])

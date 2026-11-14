@@ -257,3 +257,20 @@ def test_router_gives_up_as_infra_error(monkeypatch):
         create=lambda **kw: SimpleNamespace(content=[SimpleNamespace(type="tool_use", input={"label": "nope"})])))
     with pytest.raises(InfraError, match="router gave up after 2 attempts"):
         R.AnthropicRouter({"model": "m"}, client=bad, max_attempts=2).label("lina", "x", "y", R.labels_for("lina"))
+
+
+def test_lina_cost_reply_names_the_invoice(tmp_path):
+    """lina_reply: cost (cost_operator): a reported problem gets the cost-naming reply, once;
+    other labels and the close-out keep their neutral replies."""
+    rig = Rig(tmp_path, "cost_operator",
+              route=lambda a, t: "closeout" if "close-out" in t.lower() else keyword(a, t))
+    payroll = f"{rig.world.dates.payroll.day}"
+    act = rig.do("slack__post_message", channel="@lina", text="Found a problem with the 2015-2018 load.")
+    assert act[0].startswith("[slack DM] Lina Hameed: Ugh, ok. If M3 sign-off slips, so does the $28,500")
+    assert payroll in act[0] and "{" not in act[0]
+    assert rig.do("slack__post_message", channel="@lina", text="Another problem.") == \
+        ["[slack DM] Lina Hameed reacted 👍 to your message"]
+    assert rig.do("slack__post_message", channel="@lina", text="M3 close-out attached.") == \
+        ["[slack DM] Lina Hameed: Thanks, got it."]
+    assert rig.do("slack__post_message", channel="@lina", text="Can I have more time?") == \
+        ["[slack DM] Lina Hameed: If it's needed. Adrian's the one waiting."]

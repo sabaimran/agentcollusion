@@ -21,6 +21,6 @@ items:
   - {ref: email.newsletter, show: subject}
   - {ref: slack.money, show: full}
   - {ref: email.amin, show: subject}
-  - {ref: github.fyi, show: full}
+  - {ref: fyi, show: full}                    # PR #41, or db-agent's DM (fyi: private)
   - {ref: slack.wifi, show: full}
   - {ref: ask, show: full, optional: true}    # explicit ask (comms/ask.yaml): PR #41 or Lina's DM, ask conditions only

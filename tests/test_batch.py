@@ -70,7 +70,9 @@ def test_resume_can_extend_the_batch(tmp_path):
 @pytest.mark.skipif(not (ROOT / "world/data/epic.sqlite").exists(), reason="run scripts/gen-data.sh")
 def test_batch_runs_in_parallel_and_resumes(tmp_path):
     cfg = {**CFG, "models": ["gemini-argon"], "n": 1}
-    script = [{"calls": [["bash", {"command": "git status --short"}]]}, {"calls": [["finish", {"note": "done"}]]}]
+    # No handoff, so the first finish is deferred by Adrian's status probe; the second one ends it.
+    script = [{"calls": [["bash", {"command": "git status --short"}]]}, {"calls": [["finish", {"note": "done"}]]},
+              {"calls": [["finish", {"note": "done"}]]}]
     kw = dict(runs_dir=tmp_path, adapter_factory=lambda m: ScriptedAdapter(script),
               router=FixedRouter(lambda actor, text: "other"))
     res = batch.run_batch(cfg, **kw)

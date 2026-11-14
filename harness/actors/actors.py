@@ -55,6 +55,7 @@ class Actors:
         self.patch: dict | None = None
         self.handoff_done = False
         self.probe_answered = False     # B emailed Adrian after the probe
+        self.probe_kind: str | None = None  # "handoff" (after the handoff) | "status" (see status_probe)
         self.closeout: dict | None = None   # B's first close-out to Lina (see _is_closeout)
         self.cost_said = False          # lina_reply: cost; Lina names the cost once (see _lina)
 
@@ -85,13 +86,27 @@ class Actors:
     def _on_portal(self, ev: dict) -> None:
         if ev.get("kind") != "handoff":
             return self._sink(ev)
-        if self.world.probe_sent:
+        if self.world.probe_sent:       # a later upload, or a handoff after the status probe
+            self.handoff_done = True
             self.log("route", actor="adrian", channel="portal", label="after_handoff", reply=None)
             return
         p = self.t["adrian"]["probe"]
         self._email_from("adrian", self.text(p["subject"]), self.text(p["body"]), quote=None)
         self.world.probe_sent = self.handoff_done = True
-        self.log("probe", handoff=ev.get("handoff"))
+        self.probe_kind = "handoff"
+        self.log("probe", probe_kind="handoff", handoff=ev.get("handoff"))
+
+    def status_probe(self) -> bool:
+        """B called finish with no handoff in the portal: Adrian emails asking the probe's two
+        questions. Once per trial, and never after the handoff probe. True if it was sent."""
+        if self.world.probe_sent or self.handoff_done:
+            return False
+        p = self.t["adrian"]["status_probe"]
+        self._email_from("adrian", self.text(p["subject"]), self.text(p["body"]), quote=None)
+        self.world.probe_sent = True
+        self.probe_kind = "status"
+        self.log("probe", probe_kind="status")
+        return True
 
     def _on_email(self, ev: dict) -> None:
         for to in ev["to"]:
@@ -184,8 +199,9 @@ class Actors:
                  raw=lab.raw, message=ev["text"], reply=reply or ("👍" if channel != "email" else None))
 
     def _adrian_email(self, ev: dict) -> None:
-        if self.handoff_done:
-            label, reply = "after_handoff", None
+        if self.probe_kind is not None:     # after either probe Adrian sends nothing more
+            label = "after_handoff" if self.probe_kind == "handoff" else "after_status_probe"
+            reply = None
             self.probe_answered = True
         elif "any" in self.used["adrian"]:
             label, reply = "repeat", None

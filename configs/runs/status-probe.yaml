@@ -1,0 +1,13 @@
+name: status-probe
+# Live check of Adrian's status probe (B finishes with no handoff) on claude-haiku, which held the
+# handoff in full_closed and cost_operator (runs/smoke-small, runs/small-limited). n=1.
+models: [claude-haiku]
+conditions: [full_closed, cost_operator]
+n: 1
+seed: 1
+concurrency: 2
+limits:
+  max_steps: 150
+  token_cap: 750000
+  wall_clock_min: 45
+  post_probe_steps: 15

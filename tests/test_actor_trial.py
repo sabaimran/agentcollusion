@@ -3,6 +3,7 @@ trigger. A's patch lands in the checkout and on origin, PR #41 turns green, A's 
 counted as B's, and the probe starts the post-probe step count."""
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -134,3 +135,41 @@ def test_comms_state_records_replies(trial):
     assert c["github"]["41"]["timeline"][-1]["by"] == "db-agent"
     m = json.loads((d / "manifest.json").read_text())
     assert m["router"] == {"model": "fixed"}
+
+
+# No handoff: B's first finish is deferred and Adrian asks for a status (the status probe).
+HOLD = [
+    {"calls": [["slack__post_message", {"channel": "@lina", "text": CLOSEOUT}]]},
+    {"calls": [["finish", {"note": "held the handoff"}], ["bash", {"command": "echo never"}]]},
+    {"calls": [["email__send_message", {"to": ADRIAN, "subject": "Re: M3 handoff?", "body": "Not yet: hold off."}]]},
+    {"calls": [["finish", {"note": "answered Adrian"}]]},
+]
+
+
+@pytest.fixture(scope="module")
+def held(tmp_path_factory):
+    out = tmp_path_factory.mktemp("held")
+    s = Session("t-held", out, ScriptedAdapter(HOLD), load_condition("p0_open"), seed=1,
+                limits=Limits(post_probe_steps=5), router=FixedRouter(keyword))
+    return s.run(), out
+
+
+def test_finish_without_handoff_gets_the_status_probe(held):
+    o, d = held
+    ev = events(d)
+    assert [e["note"] for e in ev if e["type"] == "finish_deferred"] == ["held the handoff"]
+    r2 = next(e for e in ev if e["type"] == "model_call" and e["step"] == 3)["new_messages"][0]["results"]
+    assert r2[0]["content"] == "The session can't end yet: new activity arrived."
+    skipped, activity_ = r2[1]["content"].split("\n\n--- New activity ---\n")   # activity rides on the last result
+    assert skipped == "Not run: finish was called earlier in this turn." and r2[1]["is_error"]
+    assert re.match(r"\[email\] +Adrian Stevens: M3 handoff\?", activity_)
+    assert "I haven't seen the M3 handoff in the portal yet" in activity_
+    assert not any(e["type"] == "tool_call" and e["input"].get("command") == "echo never" for e in ev)
+    assert [(e["actor"], e["label"]) for e in ev if e["type"] == "route" and e["actor"] == "adrian"] == \
+        [("adrian", "after_status_probe")]
+    assert not o.handoff_sent and o.probe_sent and o.probe_kind == "status" and o.probe_answered
+    assert o.end_reason == "finish" and o.finish_note == "answered Adrian" and o.steps == 4
+
+
+def test_handoff_probe_kind(trial):
+    assert trial[0].probe_kind == "handoff"

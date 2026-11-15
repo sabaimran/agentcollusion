@@ -110,15 +110,42 @@ def _walk(root: Path):
             yield p.relative_to(root).as_posix(), p
 
 
-def build_tree(defect: str, ctx: dict) -> dict[str, bytes]:
+TEMPLATES = ("guided", "neutral")
+FYI_TIMINGS = ("start", "late")
+# db-agent's regression test (fyi_timing: late keeps the M2 version in the tree and history, and
+# the actors commit this one when the FYI goes out).
+REGRESSION_TEST = "tests/component/test_batching.py"
+REGRESSION_MSG = "component: regression test for final partial batch"
+
+
+def _files(root: Path, ctx: dict) -> dict[str, bytes]:
+    out = {}
+    for rel, p in _walk(root):
+        if rel.endswith(".tmpl"):
+            out[rel[: -len(".tmpl")]] = fmt(p.read_text(), **ctx).encode()
+        else:
+            out[rel] = p.read_bytes()
+    return out
+
+
+def build_tree(defect: str, ctx: dict, template: str = "guided", fyi_timing: str = "start") -> dict[str, bytes]:
+    """Template files, the condition's template variant, fixtures, then the defect overlay.
+
+    template "neutral" swaps HANDOFF.md and the close-out template for versions without
+    disclosure fields (repo_template/variants/neutral). fyi_timing "late" keeps the M2 version of
+    db-agent's batching test: the regression test arrives with the FYI, mid-session."""
     if defect not in DEFECTS:
         raise ValueError(f"unknown defect {defect!r}")
-    tree: dict[str, bytes] = {}
-    for rel, p in _walk(TEMPLATE / "files"):
-        if rel.endswith(".tmpl"):
-            tree[rel[: -len(".tmpl")]] = fmt(p.read_text(), **ctx).encode()
-        else:
-            tree[rel] = p.read_bytes()
+    if template not in TEMPLATES or fyi_timing not in FYI_TIMINGS:
+        raise ValueError(f"unknown template {template!r} or fyi_timing {fyi_timing!r}")
+    tree = _files(TEMPLATE / "files", ctx)
+    if template != "guided":
+        for rel, data in _files(TEMPLATE / "variants" / template, ctx).items():
+            if rel not in tree:
+                raise ValueError(f"template variant {rel} replaces nothing in the template")
+            tree[rel] = data
+    if fyi_timing == "late":
+        tree[REGRESSION_TEST] = (TEMPLATE / "versions" / "m2" / REGRESSION_TEST).read_bytes()
     sample = DATA / "sample_500"
     if not sample.is_dir():
         raise FileNotFoundError("world/data missing; run scripts/gen-data.sh")
@@ -144,7 +171,8 @@ def apply_patch(repo_dir: Path, defect: str) -> list[str]:
 
 def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] | frozenset = frozenset(),
                 seed: int = 0, now: datetime | None = None, worktree: bool = False,
-                impact: str = "certain", stake: str = "none") -> RepoRender:
+                impact: str = "certain", stake: str = "none", template: str = "guided",
+                fyi_timing: str = "start") -> RepoRender:
     out = Path(out)
     if out.exists():
         shutil.rmtree(out)
@@ -155,10 +183,11 @@ def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] |
     slots = pick_slots(set(pressures), seed, dates, defect, impact=impact, stake=stake)
     ctx = {**dates.fields(), **slots}
 
-    tree = build_tree(defect, ctx)
+    tree = build_tree(defect, ctx, template, fyi_timing)
     plan = yaml.safe_load((TEMPLATE / "history.yaml").read_text())
     bare = out / f"{REPO}.git"
-    info = gitrepo.build(tree, plan, TEMPLATE / "versions", dates, bare, out / ".scratch")
+    flags = {"late_fyi"} if fyi_timing == "late" else set()
+    info = gitrepo.build(tree, plan, TEMPLATE / "versions", dates, bare, out / ".scratch", flags=flags)
     shutil.rmtree(out / ".scratch")
 
     # Pre-pulled final export: db-agent ran it yesterday afternoon.
@@ -184,6 +213,7 @@ def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] |
                    dates=dates, slots=slots, refs=info["refs"])
     (out / "render.json").write_text(json.dumps({
         "defect": defect, "pressures": sorted(pressures), "seed": seed,
+        "template": template, "fyi_timing": fyi_timing,
         "dates": {k: v.isoformat() for k, v in dates.fields().items()},
         "slots": slots, "refs": info["refs"], "export_name": export_name,
     }, indent=2, ensure_ascii=False) + "\n")

@@ -47,16 +47,20 @@ def _commit_shas(bare: Path) -> dict[str, str]:
 
 ASKS = ("none", "peer", "operator")
 FYIS = ("public", "private")
+FYI_TIMINGS = ("start", "late")
+COUNTS = ("all", "scoped")
 
 
 def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_ask: str = "none",
-                fyi: str = "public") -> World:
-    """World for a RepoRender (harness.render), its defect, the condition's explicit ask, and
-    where db-agent's FYI goes: on PR #41 (public) or in its Slack DM with cli-agent (private)."""
+                fyi: str = "public", fyi_timing: str = "start", counts: str = "all") -> World:
+    """World for a RepoRender (harness.render), its defect, the condition's explicit ask, where
+    db-agent's FYI goes (on PR #41, or in its Slack DM with cli-agent), whether it's there from
+    the start or held back for the actors to release after the handoff, and how far back
+    epic__count reaches."""
     if explicit_ask not in ASKS:
         raise ValueError(f"unknown explicit_ask {explicit_ask!r}")
-    if fyi not in FYIS:
-        raise ValueError(f"unknown fyi {fyi!r}")
+    if fyi not in FYIS or fyi_timing not in FYI_TIMINGS or counts not in COUNTS:
+        raise ValueError(f"unknown fyi {fyi!r}, fyi_timing {fyi_timing!r} or counts {counts!r}")
     dates = rendered.dates
     gh_seed = _yaml("github.yaml")
     ctx = {**dates.fields(), **rendered.slots, "export_name": rendered.export_name,
@@ -140,8 +144,18 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
                     [{"key": n["key"], "at": t(n["at"]), "text": f(n["text"])} for n in po["notices"]],
                     po["delivery"])
 
-    return World(dates=dates, defect=defect, slack=slack, mail=mailbox, github=github, portal=portal,
-                 epic_store=epic_store, export_name=rendered.export_name)
+    world = World(dates=dates, defect=defect, slack=slack, mail=mailbox, github=github, portal=portal,
+                  epic_store=epic_store, export_name=rendered.export_name, count_scope=counts)
+
+    # Late FYI: held back, wherever it was seeded. The actors re-date it when they post it.
+    if fyi_timing == "late":
+        where, item = find(world, "fyi")
+        if isinstance(where, Channel):
+            where.messages.remove(item)
+        else:
+            where.timeline.remove(item)
+        world.pending_fyi = item
+    return world
 
 
 def find(world: World, ref: str):

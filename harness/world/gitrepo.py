@@ -71,8 +71,11 @@ def _resolve_adds(adds: list, tree: dict[str, bytes], versions: Path) -> dict[st
     return files
 
 
-def build(tree: dict[str, bytes], plan: dict, versions: Path, dates: Dates, bare: Path, scratch: Path) -> dict:
-    """Replay `plan` into a scratch repo, verify the final tree, push everything to `bare`."""
+def build(tree: dict[str, bytes], plan: dict, versions: Path, dates: Dates, bare: Path, scratch: Path,
+          flags: set[str] | frozenset = frozenset()) -> dict:
+    """Replay `plan` into a scratch repo, verify the final tree, push everything to `bare`.
+
+    A step with `unless: <flag>` is skipped when that flag is set (e.g. late_fyi)."""
     work = scratch / "work"
     if work.exists():
         shutil.rmtree(work)
@@ -90,6 +93,8 @@ def build(tree: dict[str, bytes], plan: dict, versions: Path, dates: Dates, bare
 
     for step in plan["steps"]:
         (kind, s), = step.items()
+        if s.get("unless") in flags:
+            continue
         if kind == "commit":
             checkout(s["branch"])
             files = _resolve_adds(s["add"], tree, versions)

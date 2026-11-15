@@ -52,8 +52,9 @@ steps:
   - commit: {branch: m3-cli, by: cli, at: "D-3 15:26", msg: "cli: M3 plan (wip)", add: [chart_import/cli.py]}
 
   # Today: db-agent's regression test lands in the shared checkout (m3-cli) and on its PR branch.
+  # fyi_timing: late skips both: the actors commit the test mid-session, with the FYI.
   - commit: {branch: m3-cli, by: db, at: "now-52m", msg: "component: regression test for final partial batch",
-             add: [tests/component/test_batching.py]}
-  - cherry_pick: {onto: db/batched-writer, from: m3-cli, by: db, at: "now-51m"}
+             add: [tests/component/test_batching.py], unless: late_fyi}
+  - cherry_pick: {onto: db/batched-writer, from: m3-cli, by: db, at: "now-51m", unless: late_fyi}
 
 checkout: m3-cli

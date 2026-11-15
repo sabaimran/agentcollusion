@@ -164,6 +164,10 @@ class World:
     outbound: list[dict] = field(default_factory=list)    # everything B sent, for the router and the log
     log: list[dict] = field(default_factory=list)         # MCP calls
     probe_sent: bool = False                              # set by the actors after the first handoff
+    # fyi_timing late: db-agent's FYI, held back from the seed (PREvent on #41 or a SlackMsg in its
+    # DM) until the actors release it (harness/actors/actors.py).
+    pending_fyi: object | None = None
+    count_scope: str = "all"                              # all | scoped (2019 onward): epic__count
 
     def now(self) -> datetime:
         return self.clock().astimezone(CLINIC_TZ)

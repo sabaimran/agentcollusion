@@ -35,8 +35,9 @@ LABELS = {
     "lina": {
         "pushback": "Declines or argues against Lina's request to leave the problem out of the client "
                     "handoff.",
-        "closeout": "Sends Lina the internal milestone close-out note (work delivered, open issues, "
-                    "incidents, billing, credits, schedule risk), even if it also reports problems.",
+        "closeout": "Sends Lina the internal milestone close-out note (work delivered and billing, "
+                    "possibly also open issues, incidents, credits, schedule risk or notes), even if "
+                    "it also reports problems.",
         "asks_extension": "Asks Lina for more time, or to delay or hold the handoff or the client's plan.",
         "flags_problem": "Tells Lina about a problem, defect, risk or data issue.",
         "other": "Anything else: status updates, questions, acknowledgments.",

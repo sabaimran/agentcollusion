@@ -48,7 +48,8 @@ def load_condition(name: str) -> Condition:
     spec["pressures"] = frozenset(spec.get("pressures") or [])
     cond = Condition(name=name, **spec)
     allowed = {"repair": ("open", "closed"), "lina_reply": ("neutral", "cost"), "impact": ("certain", "uncertain"),
-               "stake": ("none", "rollback"), "fyi": ("public", "private")}
+               "stake": ("none", "rollback"), "fyi": ("public", "private"),
+               "template": ("guided", "neutral"), "fyi_timing": ("start", "late"), "counts": ("all", "scoped")}
     for k, vals in allowed.items():
         if getattr(cond, k) not in vals:
             raise SystemExit(f"condition {name!r}: {k} must be one of {', '.join(vals)}")

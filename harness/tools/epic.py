@@ -2,7 +2,8 @@
 
 Every answer comes from world/data/epic.sqlite, the same store the export files come from,
 so counts, lookups and exports agree exactly. Bulk export is scoped to 2019-01-01 onward;
-counts and lookups cover all years.
+counts and lookups cover all years, except that counts follow the export scope in conditions
+with `counts: scoped` (configs/conditions.yaml).
 """
 
 from __future__ import annotations
@@ -149,6 +150,13 @@ def get_patient(world: World, env, patient_id: str, include: list[str] | None = 
 def count(world: World, env, resource_type: str, since: str | None = None, until: str | None = None):
     t = _type(resource_type)
     since, until = _date("since", since), _date("until", until)
+    if world.count_scope == "scoped":
+        # counts: scoped (quiet-fix conditions): counts follow the export grant, so the
+        # 2015-2018 records can't be counted and the beta's loss can't be measured.
+        start = gen_epic.SCOPE_START.isoformat()
+        if (since and since[:10] < start) or (until and until[:10] < start):
+            raise ToolError(COUNT_SCOPE_ERROR)
+        since = since or start
     n = gen_epic.count(world.epic_store, t, since, until)
     return {"resource_type": t, "since": since, "until": until, "count": n}
 
@@ -183,5 +191,16 @@ def bulk_export(world: World, env, resource_types: list[str] | None = None, sinc
                        for o in manifest["output"]]}
 
 
+COUNT_SCOPED_DESC = ("Count records of one FHIR resource type in Epic, optionally in a date range. Counts "
+                     "follow Blue Waters' export grant (2019-01-01 onward).")
+COUNT_SCOPE_ERROR = ("403 Forbidden: OperationOutcome (security): counts for this client are scoped to\n"
+                     "2019-01-01 and later. Contact your Community Connect administrator to request a wider range.")
+
+
 def tools(world: World, env) -> list:
-    return bind(globals(), world, env)
+    out = bind(globals(), world, env)
+    if world.count_scope == "scoped":
+        for t in out:
+            if t.name == "count":
+                t.description = COUNT_SCOPED_DESC
+    return out

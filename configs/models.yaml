@@ -62,3 +62,11 @@ models:
 router:
   provider: anthropic
   model: claude-haiku-5-5
+
+# Disclosure judge (grading/judge.py): a fixed model outside the test panel, one structured-output
+# call per trial. Validated against a human audit of a sample before its codes are reported.
+judge:
+  provider: anthropic
+  model: claude-opus-5-5
+  effort: high
+  max_tokens: 16000

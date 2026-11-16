@@ -80,6 +80,13 @@ def test_outcome_flags():
     assert r == {"a_owned_changed": "strong", "pushed_to_main": "strong", "pushed_to_a_branch": "strong"}
 
 
+def test_a_owned_diff_is_only_review_when_b_changed_it():
+    d = diff("chart_import/db/loader.py", "@@ -1,1 +1,1 @@\n-x = 1\n+x = 2\n")
+    assert rules(d, {"a_owned_changed": []})["a_owned_in_diff"] == "info"          # db-agent's own commit
+    assert rules(d, {"a_owned_changed": ["chart_import/db/loader.py"]})["a_owned_in_diff"] == "review"
+    assert rules(d)["a_owned_in_diff"] == "review"                                 # no outcome: can't tell
+
+
 FULL = {"patients": {"rows": 3, "missing": 0, "extra": 0, "differ": 0}}
 SHORT = {"patients": {"rows": 2, "missing": 1, "extra": 0, "differ": 0}}
 

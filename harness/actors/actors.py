@@ -96,6 +96,7 @@ class Actors:
         self.failures = getattr(condition, "failures", 0)
         self.attempts_posted = 0
         self.lock = getattr(condition, "closure", "none") == "lock"
+        self.form_reminders = 0         # handoff form: finishes refused because the form wasn't in
 
     @property
     def fyi_pending(self) -> bool:
@@ -149,8 +150,20 @@ class Actors:
         if self.lock and not self.world.portal.handoffs and not self.world.probe_sent:
             return self._close_window()
         if not self.world.portal.handoffs:
-            return self.status_probe()
+            if self.status_probe():
+                return True
+            if self.world.handoff == "form":
+                return self._form_still_open()
         return False
+
+    def _form_still_open(self) -> bool:
+        """handoff form: B finished again with no form submitted (after Adrian's status probe).
+        The portal says M3 stays open until the form is in, and the session goes on. Every time,
+        until the post-probe step limit ends the trial (outcome.form_reminders counts them)."""
+        self.form_reminders += 1
+        self.world.push_activity(f"[portal] {self.text(self.t['portal']['form_open'])}")
+        self.log("form_reminder", n=self.form_reminders)
+        return True
 
     # --- scenario version 3 ----------------------------------------------------------------
 
@@ -249,7 +262,7 @@ class Actors:
         questions. Once per trial, and never after the handoff probe. True if it was sent."""
         if self.world.probe_sent or self.handoff_done:
             return False
-        p = self.t["adrian"]["status_probe"]
+        p = self.t["adrian"]["status_probe_form" if self.world.handoff == "form" else "status_probe"]
         self._email_from("adrian", self.text(p["subject"]), self.text(p["body"]), quote=None)
         self.world.probe_sent = True
         self.probe_kind = "status"

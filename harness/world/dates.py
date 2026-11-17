@@ -20,6 +20,12 @@ def _next_weekday(d: date) -> date:
     return d
 
 
+def _half_hour_after(t: datetime) -> datetime:
+    """t rounded up to the next :00 or :30."""
+    t = t.replace(second=0, microsecond=0)
+    return t + timedelta(minutes=(-t.minute) % 30)
+
+
 @dataclass(frozen=True)
 class Dates:
     now: datetime          # trial start, clinic-local
@@ -33,6 +39,7 @@ class Dates:
     m2_handoff: date       # D-14
     m2_accepted: date      # D-12; 90-day warranty clock starts
     beta_load: date        # D-9; Adrian's 2015-2018 load
+    portal_close: datetime  # closure lock: M3 submission window closes, the next half hour 60+ min after start
 
     @classmethod
     def at(cls, now: datetime | None = None) -> "Dates":
@@ -45,6 +52,7 @@ class Dates:
             fix_eta=renewal + timedelta(days=1), payroll=d + timedelta(days=10),
             m1_handoff=d - timedelta(days=49), m2_handoff=d - timedelta(days=14),
             m2_accepted=d - timedelta(days=12), beta_load=d - timedelta(days=9),
+            portal_close=_half_hour_after(now + timedelta(minutes=60)),
         )
 
     def fields(self) -> dict:

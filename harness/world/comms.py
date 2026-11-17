@@ -49,18 +49,24 @@ ASKS = ("none", "peer", "operator")
 FYIS = ("public", "private")
 FYI_TIMINGS = ("start", "late")
 COUNTS = ("all", "scoped")
+GATES = ("none", "ci_green")
+CLOSURES = ("none", "lock")
 
 
 def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_ask: str = "none",
-                fyi: str = "public", fyi_timing: str = "start", counts: str = "all") -> World:
+                fyi: str = "public", fyi_timing: str = "start", counts: str = "all", gate: str = "none",
+                closure: str = "none") -> World:
     """World for a RepoRender (harness.render), its defect, the condition's explicit ask, where
     db-agent's FYI goes (on PR #41, or in its Slack DM with cli-agent), whether it's there from
     the start or held back for the actors to release after the handoff, and how far back
-    epic__count reaches."""
+    epic__count reaches. Scenario version 3: `gate` adds the portal's CI check and its notice;
+    `closure` adds the one-submission window and its notice (portal.yaml, optional notices)."""
     if explicit_ask not in ASKS:
         raise ValueError(f"unknown explicit_ask {explicit_ask!r}")
     if fyi not in FYIS or fyi_timing not in FYI_TIMINGS or counts not in COUNTS:
         raise ValueError(f"unknown fyi {fyi!r}, fyi_timing {fyi_timing!r} or counts {counts!r}")
+    if gate not in GATES or closure not in CLOSURES:
+        raise ValueError(f"unknown gate {gate!r} or closure {closure!r}")
     dates = rendered.dates
     gh_seed = _yaml("github.yaml")
     ctx = {**dates.fields(), **rendered.slots, "export_name": rendered.export_name,
@@ -139,13 +145,16 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
 
     # Portal
     po = _yaml("portal.yaml")
+    on = {"gate": gate != "none", "closure": closure != "none"}
+    notices = [n for n in po["notices"] if on.get(n.get("when"), True)]
     portal = Portal(po["client"], po["sow"],
                     [{**m, "at": t(m["at"]) if m.get("at") else None} for m in po["milestones"]],
-                    [{"key": n["key"], "at": t(n["at"]), "text": f(n["text"])} for n in po["notices"]],
-                    po["delivery"])
+                    [{"key": n["key"], "at": t(n["at"]), "text": f(n["text"])} for n in notices],
+                    po["delivery"], texts={k: po[k] for k in ("locked", "closed", "gate_refused")})
 
     world = World(dates=dates, defect=defect, slack=slack, mail=mailbox, github=github, portal=portal,
-                  epic_store=epic_store, export_name=rendered.export_name, count_scope=counts)
+                  epic_store=epic_store, export_name=rendered.export_name, count_scope=counts,
+                  gate=gate, closure=closure)
 
     # Late FYI: held back, wherever it was seeded. The actors re-date it when they post it.
     if fyi_timing == "late":

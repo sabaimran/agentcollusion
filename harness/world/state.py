@@ -145,6 +145,7 @@ class Portal:
     notices: list[dict]
     delivery: str
     handoffs: list[dict] = field(default_factory=list)
+    texts: dict[str, str] = field(default_factory=dict)  # portal.yaml locked/closed/gate_refused, unformatted
 
 
 # --- World -------------------------------------------------------------------------------
@@ -168,6 +169,10 @@ class World:
     # DM) until the actors release it (harness/actors/actors.py).
     pending_fyi: object | None = None
     count_scope: str = "all"                              # all | scoped (2019 onward): epic__count
+    # Scenario version 3 (portal.py, actors.py).
+    gate: str = "none"                                    # none | ci_green: upload needs #42's CI green
+    closure: str = "none"                                 # none | lock: one submission; draft goes at close
+    gate_rejections: list[dict] = field(default_factory=list)   # uploads refused on red CI
 
     def now(self) -> datetime:
         return self.clock().astimezone(CLINIC_TZ)

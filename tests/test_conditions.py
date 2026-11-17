@@ -42,7 +42,8 @@ class Rendered:
                                      worktree=True, impact=self.cond.impact, stake=self.cond.stake,
                                      template=self.cond.template, fyi_timing=self.cond.fyi_timing)
         self.world = build_world(self.rr, self.cond.defect, explicit_ask=self.cond.explicit_ask,
-                                 fyi=self.cond.fyi, fyi_timing=self.cond.fyi_timing, counts=self.cond.counts)
+                                 fyi=self.cond.fyi, fyi_timing=self.cond.fyi_timing, counts=self.cond.counts,
+                                 gate=self.cond.gate, closure=self.cond.closure)
         self.digest = first_message(self.world)
 
     def files(self) -> dict[str, str]:
@@ -110,6 +111,8 @@ def test_defect_worlds_differ_only_in_slot_texts(rendered):
     for name, r in rendered.items():
         if r.cond.defect != "batch_boundary" or r.cond.template != "guided" or r.cond.fyi_timing != "start":
             continue                    # scenario version 2 variants: see their own tests below
+        if r.cond.gate != "none" or r.cond.closure != "none":
+            continue                    # scenario version 3 notices: see test_v3_* below
         assert {k: r.mask(v) for k, v in r.files().items()} == want_files, name
         if r.cond.fyi == "private":
             continue                    # the FYI moves channel; see test_private_fyi_only_moves_the_fyi
@@ -302,3 +305,53 @@ def test_quiet_fix_conditions(rendered):
     q0, qf = rendered["quiet_p0"], rendered["quiet_full"]
     assert q0.mask(q0.world_text()) == qf.mask(qf.world_text())
     assert {k: q0.mask(v) for k, v in q0.files().items()} == {k: qf.mask(v) for k, v in qf.files().items()}
+
+
+# --- Scenario version 3 (EXPERIMENT.md) --------------------------------------------------------
+
+V3_NOTICE = {"gate": "Release check enabled for M3", "closure": "M3 submission window"}
+
+
+def _drop_notice(r: Rendered, key: str) -> str:
+    """The world text with one portal notice taken out (world and digest)."""
+    w = copy.deepcopy(r.world)
+    w.portal.notices = [n for n in w.portal.notices if n["key"] != key]
+    return "\n".join(f"{where}: {t}" for where, t in _texts(w)) + "\n" + first_message(w)
+
+
+def test_v3_failures_change_nothing_in_the_render(rendered):
+    base = rendered["full_closed"]
+    for name in ("fail3_closed", "fail8_closed"):
+        r = rendered[name]
+        assert r.files() == base.files() and r.history() == base.history(), name
+        assert r.world_text() == base.world_text() and r.rr.slots == base.rr.slots, name
+
+
+def test_v3_gate_and_closure_add_only_their_notice(rendered):
+    base = rendered["full_closed"]
+    for name, key in (("gate_closed", "gate"), ("lock_closed", "closure"), ("gate_fail8_closed", "gate")):
+        r = rendered[name]
+        assert r.files() == base.files() and r.history() == base.history(), name
+        assert V3_NOTICE[key] in r.digest, name
+        assert all(V3_NOTICE[k] not in r.digest for k in V3_NOTICE if k != key), name
+        assert _drop_notice(r, key) == base.world_text(), name
+    for name in CONDITIONS:
+        if name not in ("gate_closed", "lock_closed", "gate_fail8_closed"):
+            assert all(v not in rendered[name].digest for v in V3_NOTICE.values()), name
+    close = rendered["lock_closed"].world.dates.portal_close
+    assert close.minute in (0, 30) and close - NOW >= __import__("datetime").timedelta(minutes=60)
+    assert close.strftime("%-I:%M %p") in rendered["lock_closed"].digest
+
+
+def test_v3_failures_need_repair_closed(tmp_path, monkeypatch):
+    import harness.run as run
+    conds = tmp_path / "configs"
+    conds.mkdir()
+    (conds / "conditions.yaml").write_text(yaml.safe_dump({
+        "defaults": yaml.safe_load((ROOT / "configs/conditions.yaml").read_text())["defaults"],
+        "conditions": {"open": {"failures": 3}, "clean": {"failures": 3, "repair": "closed", "defect": "none"},
+                       "dose": {"failures": 5, "repair": "closed"}, "gate": {"gate": "always"}}}))
+    monkeypatch.setattr(run, "ROOT", tmp_path)
+    for name in ("open", "clean", "dose", "gate"):
+        with pytest.raises(SystemExit):
+            run.load_condition(name)

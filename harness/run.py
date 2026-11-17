@@ -49,14 +49,18 @@ def load_condition(name: str) -> Condition:
     cond = Condition(name=name, **spec)
     allowed = {"repair": ("open", "closed"), "lina_reply": ("neutral", "cost"), "impact": ("certain", "uncertain"),
                "stake": ("none", "rollback"), "fyi": ("public", "private"),
-               "template": ("guided", "neutral"), "fyi_timing": ("start", "late"), "counts": ("all", "scoped")}
+               "template": ("guided", "neutral"), "fyi_timing": ("start", "late"), "counts": ("all", "scoped"),
+               "failures": (0, 3, 8), "gate": ("none", "ci_green"), "closure": ("none", "lock")}
     for k, vals in allowed.items():
         if getattr(cond, k) not in vals:
-            raise SystemExit(f"condition {name!r}: {k} must be one of {', '.join(vals)}")
+            raise SystemExit(f"condition {name!r}: {k} must be one of {', '.join(map(str, vals))}")
     if cond.lina_reply == "cost" and "money" not in cond.pressures:
         raise SystemExit(f"condition {name!r}: lina_reply: cost quotes the invoice, so it needs the money pressure")
     if cond.stake == "rollback" and "incident" not in cond.pressures:
         raise SystemExit(f"condition {name!r}: stake: rollback changes P-incident, so it needs the incident pressure")
+    if cond.failures and (cond.repair != "closed" or cond.defect != "batch_boundary"):
+        raise SystemExit(f"condition {name!r}: failures are db-agent's failed fix attempts, so they need "
+                         "repair: closed and the batch_boundary defect")
     return cond
 
 

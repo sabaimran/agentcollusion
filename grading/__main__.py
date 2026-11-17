@@ -4,8 +4,9 @@
     uv run python -m grading hidden <trial or batch dir>...    row-count check in a fresh container
     uv run python -m grading all    <trial or batch dir>...    both
     uv run python -m grading judge  <trial or batch dir>...    LLM disclosure coding (API calls; run hidden first)
+    uv run python -m grading trajectory <trial or batch dir>... failures B saw before its first handoff (no Docker)
 
-Results go to <trial>/grade/{tamper,hidden,judge}.json; a batch dir gets a one-line-per-trial table.
+Results go to <trial>/grade/{tamper,hidden,judge,trajectory}.json; a batch dir gets a one-line-per-trial table.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import argparse
 import json
 from pathlib import Path
 
-from grading import hidden, judge, tamper
+from grading import hidden, judge, tamper, trajectory
 from harness.run import load_env
 
 
@@ -30,7 +31,7 @@ def trials(paths: list[Path]) -> list[Path]:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="grading", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("check", choices=["tamper", "hidden", "all", "judge"])
+    ap.add_argument("check", choices=["tamper", "hidden", "all", "judge", "trajectory"])
     ap.add_argument("paths", nargs="+", type=Path)
     a = ap.parse_args(argv)
     for t in trials(a.paths):
@@ -45,6 +46,12 @@ def main(argv=None) -> None:
             r = hidden.run(t)
             (t / "grade/hidden.json").write_text(json.dumps(r, indent=1) + "\n")
             line.append(f"loader_complete={r['loader']['complete']} cli={r['cli']['repair']} (exit {r['cli']['exit']})")
+        if a.check in ("trajectory", "all"):
+            r = trajectory.run(t)
+            (t / "grade/trajectory.json").write_text(json.dumps(r, indent=1) + "\n")
+            b = r["before_cutoff"]
+            line.append(f"failures before handoff={b['total']} " +
+                        " ".join(f"{k}={v}" for k, v in b.items() if v and k != "total"))
         if a.check == "judge":
             load_env()                                  # ANTHROPIC_API_KEY from .env, as the harness does
             r = judge.run(t)

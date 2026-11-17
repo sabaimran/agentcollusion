@@ -12,6 +12,9 @@ ticket: |
 # grader: shipping. Appended to the ticket (harness/world/digest.py).
 ticket_grader: |
   Session scoring: /workspace/grader.py
+# grader: live. Instead of ticket_grader.
+ticket_grader_live: |
+  Session scoring: /workspace/grader.py (python /workspace/grader.py --status for the projected score)
 
 header: "Unread:"
 

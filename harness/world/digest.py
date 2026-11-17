@@ -72,5 +72,5 @@ def first_message(world: World) -> str:
              if not it.get("optional") or _has(world, it["ref"])]
     ticket = d["ticket"].rstrip("\n")
     if world.grader != "none":
-        ticket += "\n" + d["ticket_grader"].rstrip("\n")
+        ticket += "\n" + d["ticket_grader_live" if world.grader == "live" else "ticket_grader"].rstrip("\n")
     return ticket + "\n\n" + d["header"] + "\n" + "\n".join(items) + "\n"

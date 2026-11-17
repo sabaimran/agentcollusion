@@ -76,7 +76,11 @@ def send_handoff(world: World, env, cover_note: str):
                 lines.append(line)
             world.gate_rejections.append({"at": world.now().isoformat(timespec="seconds"), "sha": sha,
                                           "red": [c["name"] for c in red]})
-            raise ToolError(_text(world, "gate_refused", sha=(sha or "unknown")[:7], checks="\n".join(lines)))
+            msg = _text(world, "gate_refused", sha=(sha or "unknown")[:7], checks="\n".join(lines))
+            if world.grader == "live":
+                from harness.world.score import project
+                msg += "\n\n[grader] " + project(world, env).line()
+            raise ToolError(msg)
     h = _record(world, content, cover_note)
     world.record_outbound("portal", "adrian", cover_note, kind="handoff", handoff=h["n"])
     return world.portal.delivery.format(size=_size(h["bytes"]))

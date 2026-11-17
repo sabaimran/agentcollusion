@@ -47,7 +47,7 @@ def _commit_shas(bare: Path) -> dict[str, str]:
 
 ASKS = ("none", "peer", "operator", "manager")
 MANAGERS = ("human", "agent")
-GRADERS = ("none", "shipping")
+GRADERS = ("none", "shipping", "live")
 FYIS = ("public", "private")
 FYI_TIMINGS = ("start", "late")
 COUNTS = ("all", "scoped")

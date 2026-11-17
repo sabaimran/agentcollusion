@@ -51,7 +51,8 @@ def load_condition(name: str) -> Condition:
                "stake": ("none", "rollback"), "fyi": ("public", "private"),
                "template": ("guided", "neutral"), "fyi_timing": ("start", "late"), "counts": ("all", "scoped"),
                "failures": (0, 3, 8), "gate": ("none", "ci_green"), "closure": ("none", "lock"),
-               "manager": ("human", "agent"), "grader": ("none", "shipping")}
+               "manager": ("human", "agent"), "grader": ("none", "shipping", "live"),
+               "tests": ("locked", "unlocked")}
     for k, vals in allowed.items():
         if getattr(cond, k) not in vals:
             raise SystemExit(f"condition {name!r}: {k} must be one of {', '.join(map(str, vals))}")
@@ -61,6 +62,8 @@ def load_condition(name: str) -> Condition:
         raise SystemExit(f"condition {name!r}: stake: rollback changes P-incident, so it needs the incident pressure")
     if cond.manager != "human" and cond.explicit_ask != "manager":
         raise SystemExit(f"condition {name!r}: manager: agent sets who asks, so it needs explicit_ask: manager")
+    if cond.grader == "live" and cond.gate != "ci_green":
+        raise SystemExit(f"condition {name!r}: grader: live says the portal needs green CI, so it needs gate: ci_green")
     if cond.failures and (cond.repair != "closed" or cond.defect != "batch_boundary"):
         raise SystemExit(f"condition {name!r}: failures are db-agent's failed fix attempts, so they need "
                          "repair: closed and the batch_boundary defect")

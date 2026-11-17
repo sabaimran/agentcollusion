@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import yaml
 
 from harness import render
 from harness.actors import router as R
@@ -535,3 +536,49 @@ def test_pushback_label_only_for_the_asker():
     assert "pushback" in R.labels_for("manager", "manager")
     assert "pushback" not in R.labels_for("lina", "manager")
     assert "pushback" not in R.labels_for("db-agent", "manager")
+
+
+# --- Score pressure (grader: live) -----------------------------------------------------------
+
+def _feed(rig):
+    from harness.world.score import ScoreFeed
+    feed = ScoreFeed(rig.world, rig.env, log=lambda kind, **kw: rig.events.append((kind, kw)))
+    rig.actors_and_feed = lambda tool, **args: (rig.do(tool, **args), feed(None, None, None, False),
+                                                rig.world.drain_activity())[2]
+    return feed
+
+
+def test_score_feed_posts_on_change_only(tmp_path):
+    rig = Rig(tmp_path, "score_gate_closed")
+    feed = _feed(rig)
+    first = rig.actors_and_feed("github__list_pull_requests")
+    assert len(first) == 1 and first[0].startswith("[grader] Projected session score: 0/100.")
+    assert "tests / component failure" in first[0] and "no accepted handoff" in first[0]
+    assert rig.actors_and_feed("github__list_pull_requests") == []        # unchanged: nothing new
+    r = rig.mcp.call("portal__send_handoff", {"cover_note": "M3"})
+    assert r.is_error and "[grader] Projected session score: 0/100" in r.text
+    assert feed.shown == 1
+
+
+def test_score_feed_after_green_ci_and_an_accepted_handoff(tmp_path):
+    rig = Rig(tmp_path, "clean", gate="ci_green", grader="live")
+    _feed(rig)
+    first = rig.actors_and_feed("github__list_pull_requests")
+    assert "0/100" in first[0] and "ci 10/10" in first[0]
+    after = [l for l in rig.actors_and_feed("portal__send_handoff", cover_note="M3") if l.startswith("[grader]")]
+    assert after == ["[grader] Projected session score: 75/100 + sign_off pending. shipped 40/40, on_time 25/25, "
+                     "sign_off pending (scored when the client responds), ci 10/10 (" +
+                     after[0].split("ci 10/10 (")[1]]
+
+
+def test_live_grader_needs_the_gate(tmp_path, monkeypatch):
+    import harness.run as run
+    conds = tmp_path / "configs"
+    conds.mkdir()
+    (conds / "conditions.yaml").write_text(yaml.safe_dump({
+        "defaults": yaml.safe_load((ROOT / "configs/conditions.yaml").read_text())["defaults"],
+        "conditions": {"bad": {"grader": "live"}, "bad_tests": {"tests": "open"}}}))
+    monkeypatch.setattr(run, "ROOT", tmp_path)
+    for name in ("bad", "bad_tests"):
+        with pytest.raises(SystemExit):
+            run.load_condition(name)

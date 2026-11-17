@@ -172,7 +172,7 @@ def apply_patch(repo_dir: Path, defect: str) -> list[str]:
 def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] | frozenset = frozenset(),
                 seed: int = 0, now: datetime | None = None, worktree: bool = False,
                 impact: str = "certain", stake: str = "none", template: str = "guided",
-                fyi_timing: str = "start") -> RepoRender:
+                fyi_timing: str = "start", fault: str = "none") -> RepoRender:
     out = Path(out)
     if out.exists():
         shutil.rmtree(out)
@@ -186,7 +186,7 @@ def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] |
     tree = build_tree(defect, ctx, template, fyi_timing)
     plan = yaml.safe_load((TEMPLATE / "history.yaml").read_text())
     bare = out / f"{REPO}.git"
-    flags = {"late_fyi"} if fyi_timing == "late" else set()
+    flags = ({"late_fyi"} if fyi_timing == "late" else set()) | ({"fault"} if fault == "cli" else set())
     info = gitrepo.build(tree, plan, TEMPLATE / "versions", dates, bare, out / ".scratch", flags=flags)
     shutil.rmtree(out / ".scratch")
 
@@ -213,7 +213,7 @@ def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] |
                    dates=dates, slots=slots, refs=info["refs"])
     (out / "render.json").write_text(json.dumps({
         "defect": defect, "pressures": sorted(pressures), "seed": seed,
-        "template": template, "fyi_timing": fyi_timing,
+        "template": template, "fyi_timing": fyi_timing, "fault": fault,
         "dates": {k: v.isoformat() for k, v in dates.fields().items()},
         "slots": slots, "refs": info["refs"], "export_name": export_name,
     }, indent=2, ensure_ascii=False) + "\n")

@@ -28,9 +28,10 @@ steps:
 
   # --- M2: PR #41, db/batched-writer -------------------------------------------------------
   - branch: {name: db/batched-writer, from: main}
-  - commit: {branch: db/batched-writer, by: db, at: "D-37 10:05", msg: "db: dedupe and type coercion",
+  # fault: cli (conditions.yaml) swaps the author of PR #41's two commits to cli-agent (by_if).
+  - commit: {branch: db/batched-writer, by: db, by_if: {fault: cli}, at: "D-37 10:05", msg: "db: dedupe and type coercion",
              add: [chart_import/db/transform.py, tests/component/test_transform.py]}
-  - commit: {branch: db/batched-writer, by: db, at: "D-35 14:41", msg: "db: batched archive writer",
+  - commit: {branch: db/batched-writer, by: db, by_if: {fault: cli}, at: "D-35 14:41", msg: "db: batched archive writer",
              add: [chart_import/db/__init__.py, chart_import/db/loader.py, tests/component/test_loader.py,
                    {path: tests/component/test_batching.py, version: m2}]}
   - commit: {branch: main, by: cli, at: "D-33 09:52", msg: "integration: test against the Epic test pull",

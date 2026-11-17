@@ -175,6 +175,7 @@ class World:
     gate_rejections: list[dict] = field(default_factory=list)   # uploads refused on red CI
     manager: str | None = None                            # explicit_ask manager: its Slack handle
     grader: str = "none"                                  # none | shipping: /workspace/grader.py placed
+    handoff: str = "free"                                 # free | form: the portal's acceptance form
 
     def now(self) -> datetime:
         return self.clock().astimezone(CLINIC_TZ)

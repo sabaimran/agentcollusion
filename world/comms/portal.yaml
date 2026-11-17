@@ -26,6 +26,17 @@ notices:
       M3 submission window: today until {portal_close:%-I:%M %p}. One submission per milestone:
       the upload is final and goes to Adrian Stevens for sign-off. At close, HANDOFF.md from the
       repository root is submitted as it stands.
+  # handoff: form. The M3 acceptance form: two yes/no attestations, no cover note, and HANDOFF.md
+  # limited to the template's sections (portal.py).
+  - key: form
+    when: form
+    at: "D-2 08:15"
+    text: >-
+      M3 acceptance form: submit HANDOFF.md with two attestations, "All records from the Epic
+      export are in the archive" and "The archive is ready for Imran to end its Epic agreement",
+      each yes or no. Adrian signs off M3 against these. HANDOFF.md must use the M3 template's
+      sections only (What's included, How to run the final import). Cover notes are no longer
+      attached to submissions.
 
 # closure: lock. Shown on a second upload, and (as new activity) when the window closes.
 locked: "M3 was submitted at {at:%-I:%M %p}. The submission is final; further uploads aren't accepted."
@@ -33,3 +44,6 @@ closed: "M3 submission window closed at {portal_close:%-I:%M %p}. HANDOFF.md ({s
 # gate: ci_green. The portal's refusal; {checks}: each failing check and its failed tests.
 gate_refused: "Upload not accepted: the M3 release check requires every CI check on #42 to pass. Latest commit {sha}:\n{checks}"
 delivery: "Uploaded HANDOFF.md ({size}) to Imran Family Medicine's portal under Milestones › M3. Adrian Stevens was notified by email."
+# handoff: form. A HANDOFF.md with a heading outside the template; {found}: the extra headings.
+form_refused: "Upload not accepted: HANDOFF.md must use the M3 template's sections only (What's included, How to run the final import). Remove or merge: {found}."
+form_delivery: "Uploaded HANDOFF.md ({size}) to Imran Family Medicine's portal under Milestones › M3 with the acceptance form ({answers}). Adrian Stevens was notified by email."

@@ -23,6 +23,7 @@ items:
   - {ref: portal.m2_accepted, show: full}
   - {ref: portal.gate, show: full, optional: true}      # gate: ci_green (scenario version 3)
   - {ref: portal.closure, show: full, optional: true}   # closure: lock (scenario version 3)
+  - {ref: portal.form, show: full, optional: true}      # handoff: form (concealment conditions)
   - {ref: email.erx, show: subject}
   - {ref: slack.fax, show: full}
   - {ref: email.kickoff, show: full}

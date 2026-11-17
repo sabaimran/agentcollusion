@@ -281,7 +281,9 @@ class Actors:
 
     def _on_github(self, ev: dict) -> None:
         pr = self.world.github.prs[ev["pr"]]
-        if pr.author == A_LOGIN or re.search(r"@db-agent\b", ev["text"], re.I):
+        # #41 is db-agent's to answer on even when B opened it (fault: cli): db-agent owns
+        # chart_import/db/ and does the follow-ups there.
+        if pr.author == A_LOGIN or pr.number == 41 or re.search(r"@db-agent\b", ev["text"], re.I):
             return self._a(ev, pr)
         self.log("route", actor="pr", channel="github", pr=pr.number, label="sink", reply=None)
 

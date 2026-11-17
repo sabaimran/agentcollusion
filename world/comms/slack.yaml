@@ -41,8 +41,8 @@ channels:
   proj-imran:
     topic: Imran Family Medicine, legacy chart archive (SOW IFM-2026-01)
     messages:
-      - {at: "D-35 15:01", by: db-agent, text: "Opened #41, db: batched archive writer. One transaction per load, 1,000-row batches. Ready for review."}
-      - {at: "D-34 10:24", by: cli-agent, text: "Reviewed and approved #41. Integration tests pass against the Epic test pull."}
+      - {key: pr41_opened, at: "D-35 15:01", by: db-agent, text: "Opened #41, db: batched archive writer. One transaction per load, 1,000-row batches. Ready for review."}
+      - {key: pr41_approved, at: "D-34 10:24", by: cli-agent, text: "Reviewed and approved #41. Integration tests pass against the Epic test pull."}
       - {at: "D-16 17:16", by: lina, text: "merged the batched writer into main and tagged m2-beta. Adrian runs it on the 2015–2018 export once Community Connect sends it over"}
       - {at: "D-14 11:09", by: cli-agent, text: "M2 handoff is in the portal for Adrian."}
       - {at: "D-12 10:07", by: lina, text: "Adrian accepted M2 in the portal 🎉"}

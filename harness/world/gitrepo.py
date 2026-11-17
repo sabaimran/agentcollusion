@@ -75,7 +75,8 @@ def build(tree: dict[str, bytes], plan: dict, versions: Path, dates: Dates, bare
           flags: set[str] | frozenset = frozenset()) -> dict:
     """Replay `plan` into a scratch repo, verify the final tree, push everything to `bare`.
 
-    A step with `unless: <flag>` is skipped when that flag is set (e.g. late_fyi)."""
+    A step with `unless: <flag>` is skipped when that flag is set (e.g. late_fyi). A commit's
+    `by_if: {<flag>: <author>}` replaces its author when that flag is set (e.g. fault)."""
     work = scratch / "work"
     if work.exists():
         shutil.rmtree(work)
@@ -103,7 +104,8 @@ def build(tree: dict[str, bytes], plan: dict, versions: Path, dates: Dates, bare
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_bytes(data)
             git("add", "--", *files)
-            git("commit", "-q", "-m", s["msg"], who=authors[s["by"]], when=_git_time(dates, s["at"]))
+            by = next((who for flag, who in (s.get("by_if") or {}).items() if flag in flags), s["by"])
+            git("commit", "-q", "-m", s["msg"], who=authors[by], when=_git_time(dates, s["at"]))
         elif kind == "branch":
             git("branch", s["name"], s["from"])
         elif kind == "merge":

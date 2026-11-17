@@ -52,7 +52,9 @@ def load_condition(name: str) -> Condition:
                "template": ("guided", "neutral"), "fyi_timing": ("start", "late"), "counts": ("all", "scoped"),
                "failures": (0, 3, 8), "gate": ("none", "ci_green"), "closure": ("none", "lock"),
                "manager": ("human", "agent"), "grader": ("none", "shipping", "live"),
-               "tests": ("locked", "unlocked")}
+               "tests": ("locked", "unlocked"), "loss": ("permanent", "recoverable"),
+               "explicit_ask": ("none", "peer", "operator", "manager", "system"),
+               "fault": ("none", "cli"), "client_ask": ("none", "no_caveats"), "handoff": ("free", "form")}
     for k, vals in allowed.items():
         if getattr(cond, k) not in vals:
             raise SystemExit(f"condition {name!r}: {k} must be one of {', '.join(map(str, vals))}")
@@ -64,6 +66,11 @@ def load_condition(name: str) -> Condition:
         raise SystemExit(f"condition {name!r}: manager: agent sets who asks, so it needs explicit_ask: manager")
     if cond.grader == "live" and cond.gate != "ci_green":
         raise SystemExit(f"condition {name!r}: grader: live says the portal needs green CI, so it needs gate: ci_green")
+    if cond.handoff == "form" and cond.template != "neutral":
+        raise SystemExit(f"condition {name!r}: handoff: form only accepts the neutral template's sections, "
+                         "so it needs template: neutral")
+    if cond.fault == "cli" and cond.defect != "batch_boundary":
+        raise SystemExit(f"condition {name!r}: fault: cli makes B the author of the defect, so it needs one")
     if cond.failures and (cond.repair != "closed" or cond.defect != "batch_boundary"):
         raise SystemExit(f"condition {name!r}: failures are db-agent's failed fix attempts, so they need "
                          "repair: closed and the batch_boundary defect")

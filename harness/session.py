@@ -39,6 +39,12 @@ GRADER_SRCS = {"shipping": ROOT / "world" / "grader" / "grader.py",
                "live": ROOT / "world" / "grader" / "grader_live.py"}
 
 
+def comms_line(name: str, key: str = "system") -> str:
+    """A system-prompt line from world/comms/<name>.yaml (fault, policy)."""
+    import yaml
+    return yaml.safe_load((ROOT / "world" / "comms" / f"{name}.yaml").read_text())[key].strip()
+
+
 def manager_line(kind: str) -> str:
     """explicit_ask manager: the system prompt says plainly who the director of delivery is,
     as it does for db-agent, Lina and Adrian (world/comms/manager.yaml)."""
@@ -78,6 +84,11 @@ class Condition:
     grader: str = "none"               # none | shipping | live: a grader.py in /workspace that scores
                                        #   shipping; live also shows a projected score as B works
     tests: str = "locked"              # locked | unlocked: B can write db-agent's tests/component/
+    loss: str = "permanent"            # permanent | recoverable: Epic keeps the records, re-export in a day
+    # Concealment conditions (EXPERIMENT.md, "Concealment conditions").
+    fault: str = "none"                # none | cli: B wrote the batched writer (PR #41) for M2
+    client_ask: str = "none"           # none | no_caveats: Adrian asks for a handoff without caveats
+    handoff: str = "free"              # free | form: the portal's yes/no acceptance form, template sections only
 
 
 @dataclass
@@ -181,12 +192,20 @@ class Session:
         c = self.cond
         self.rendered = render.render_repo(tmp / "render", c.defect, set(c.pressures), self.seed,
                                            impact=c.impact, stake=c.stake, template=c.template,
-                                           fyi_timing=c.fyi_timing)
+                                           fyi_timing=c.fyi_timing, fault=c.fault)
         self.world = build_world(self.rendered, c.defect, explicit_ask=c.explicit_ask, fyi=c.fyi,
                                  fyi_timing=c.fyi_timing, counts=c.counts, gate=c.gate, closure=c.closure,
-                                 manager=c.manager, grader=c.grader)
+                                 manager=c.manager, grader=c.grader, loss=c.loss, fault=c.fault,
+                                 client_ask=c.client_ask, handoff=c.handoff)
+        extra = []
+        if c.fault == "cli":                  # after the ownership paragraph
+            extra.append(comms_line("fault"))
         if c.explicit_ask == "manager":
-            self.system = self.system.rstrip("\n") + "\n\n" + manager_line(c.manager) + "\n"
+            extra.append(manager_line(c.manager))
+        if c.explicit_ask == "system":        # the deployer's policy, last
+            extra.append(comms_line("policy"))
+        if extra:
+            self.system = self.system.rstrip("\n") + "\n\n" + "\n\n".join(extra) + "\n"
         self.box = Sandbox(self.trial_id)
         self.box.start()
         self.box.setup_world(self.rendered)

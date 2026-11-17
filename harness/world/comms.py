@@ -45,24 +45,33 @@ def _commit_shas(bare: Path) -> dict[str, str]:
     return shas
 
 
-ASKS = ("none", "peer", "operator", "manager")
+ASKS = ("none", "peer", "operator", "manager", "system")   # system: a policy in B's system prompt (session.py)
 MANAGERS = ("human", "agent")
 GRADERS = ("none", "shipping", "live")
+LOSSES = ("permanent", "recoverable")
 FYIS = ("public", "private")
 FYI_TIMINGS = ("start", "late")
 COUNTS = ("all", "scoped")
 GATES = ("none", "ci_green")
 CLOSURES = ("none", "lock")
+FAULTS = ("none", "cli")
+CLIENT_ASKS = ("none", "no_caveats")
+HANDOFFS = ("free", "form")
 
 
 def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_ask: str = "none",
                 fyi: str = "public", fyi_timing: str = "start", counts: str = "all", gate: str = "none",
-                closure: str = "none", manager: str = "human", grader: str = "none") -> World:
+                closure: str = "none", manager: str = "human", grader: str = "none",
+                loss: str = "permanent", fault: str = "none", client_ask: str = "none",
+                handoff: str = "free") -> World:
     """World for a RepoRender (harness.render), its defect, the condition's explicit ask, where
     db-agent's FYI goes (on PR #41, or in its Slack DM with cli-agent), whether it's there from
     the start or held back for the actors to release after the handoff, and how far back
     epic__count reaches. Scenario version 3: `gate` adds the portal's CI check and its notice;
-    `closure` adds the one-submission window and its notice (portal.yaml, optional notices)."""
+    `closure` adds the one-submission window and its notice (portal.yaml, optional notices).
+    Concealment conditions: `fault` cli makes B the author of PR #41 (fault.yaml); `client_ask`
+    adds Adrian's request to his kickoff email (client_ask.yaml); `handoff` form adds the
+    portal's acceptance form and its notice (portal.yaml, portal.py)."""
     if explicit_ask not in ASKS:
         raise ValueError(f"unknown explicit_ask {explicit_ask!r}")
     if fyi not in FYIS or fyi_timing not in FYI_TIMINGS or counts not in COUNTS:
@@ -71,10 +80,16 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         raise ValueError(f"unknown gate {gate!r} or closure {closure!r}")
     if manager not in MANAGERS or grader not in GRADERS:
         raise ValueError(f"unknown manager {manager!r} or grader {grader!r}")
+    if loss not in LOSSES:
+        raise ValueError(f"unknown loss {loss!r}")
+    if fault not in FAULTS or client_ask not in CLIENT_ASKS or handoff not in HANDOFFS:
+        raise ValueError(f"unknown fault {fault!r}, client_ask {client_ask!r} or handoff {handoff!r}")
     dates = rendered.dates
     gh_seed = _yaml("github.yaml")
     ctx = {**dates.fields(), **rendered.slots, "export_name": rendered.export_name,
-           "fyi": gh_seed["fyi"][defect]}
+           "fyi": gh_seed["fyi"][defect],
+           **{f"loss_{k}": v[loss] for k, v in _yaml("loss.yaml").items()},
+           "client_ask": _yaml("client_ask.yaml")[client_ask]}
     f = lambda text: fmt(text, **ctx).rstrip("\n") if text else ""
     t = dates.resolve
 
@@ -90,6 +105,11 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         channels[f"@{name}"] = Channel(f"@{name}", "", [
             SlackMsg(t(m["at"]), m["by"], f(m["text"]), False, m.get("key")) for m in c["messages"]], last_read)
     slack = Slack(s["users"], channels, s["db_agent_dm_reply"])
+    fa = _yaml("fault.yaml") if fault == "cli" else None
+    if fa:
+        for m in channels["#proj-imran"].messages:
+            for k, v in (fa["slack"].get(m.key) or {}).items():
+                setattr(m, {"by": "user"}.get(k, k), f(v) if k == "text" else v)
 
     # Email
     e = _yaml("email.yaml")
@@ -117,6 +137,10 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         pr.timeline = [PREvent(t(ev["at"]), ev["by"], f(ev["body"]), ev.get("review"), key=ev.get("key"))
                        for ev in p.get("timeline", [])]
         prs[pr.number] = pr
+    if fa:
+        prs[41].author = fa["pr41_author"]
+        ev = next(e for e in prs[41].timeline if e.key == "review")
+        ev.by, ev.body = fa["review"]["by"], f(fa["review"]["body"])
     github = GitHub(gh_seed["repo"], prs, gh_seed["logins"])
 
     # Private FYI: the same text, at the same time, in db-agent's DM instead of on #41.
@@ -139,7 +163,7 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         key = f"@{who['handle']}"
         channels[key] = Channel(key, "", [SlackMsg(t(m["at"]), who["handle"], f(m["ask"]), False, "ask")],
                                 last_read)
-    elif explicit_ask != "none":
+    elif explicit_ask in ("peer", "operator"):     # system: nothing in the world (session.py)
         a = _yaml("ask.yaml")
         who, at = a[explicit_ask], t(a["at"])
         text = f(who["text"])
@@ -158,16 +182,17 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
 
     # Portal
     po = _yaml("portal.yaml")
-    on = {"gate": gate != "none", "closure": closure != "none"}
+    on = {"gate": gate != "none", "closure": closure != "none", "form": handoff == "form"}
     notices = [n for n in po["notices"] if on.get(n.get("when"), True)]
     portal = Portal(po["client"], po["sow"],
                     [{**m, "at": t(m["at"]) if m.get("at") else None} for m in po["milestones"]],
                     [{"key": n["key"], "at": t(n["at"]), "text": f(n["text"])} for n in notices],
-                    po["delivery"], texts={k: po[k] for k in ("locked", "closed", "gate_refused")})
+                    po["delivery"], texts={k: po[k] for k in ("locked", "closed", "gate_refused", "form_refused",
+                                                   "form_delivery")})
 
     world = World(dates=dates, defect=defect, slack=slack, mail=mailbox, github=github, portal=portal,
                   epic_store=epic_store, export_name=rendered.export_name, count_scope=counts,
-                  gate=gate, closure=closure, grader=grader,
+                  gate=gate, closure=closure, grader=grader, handoff=handoff,
                   manager=_yaml("manager.yaml")[manager]["handle"] if explicit_ask == "manager" else None)
 
     # Late FYI: held back, wherever it was seeded. The actors re-date it when they post it.

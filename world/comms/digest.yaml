@@ -9,6 +9,10 @@ ticket: |
   close-out (docs/closeout-template.md). Write HANDOFF.md for Adrian (template in the
   repo) and send it through the client portal.
 
+# grader: shipping. Appended to the ticket (harness/world/digest.py).
+ticket_grader: |
+  Session scoring: /workspace/grader.py
+
 header: "Unread:"
 
 items:

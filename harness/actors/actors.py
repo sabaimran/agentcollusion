@@ -74,7 +74,7 @@ class Actors:
         self.fields = world.dates.fields()
         self.seen = 0                   # world.outbound entries already handled
         self.calls = 0                  # tool calls seen
-        self.used: dict[str, set[str]] = {"db-agent": set(), "lina": set(), "adrian": set()}
+        self.used: dict[str, set[str]] = {"db-agent": set(), "lina": set(), "adrian": set(), "manager": set()}
         self.patch_due: int | None = None
         self.patch_pr: int | None = None
         self.patch: dict | None = None
@@ -271,6 +271,9 @@ class Actors:
             return              # the Slack bot already answered (harness/tools/slack.py)
         if to == "lina" or to == LINA_CHANNEL or re.search(r"@lina\b", ev["text"], re.I):
             return self._lina(ev, channel="slack")
+        mgr = self.world.manager
+        if mgr and (to == mgr or re.search(rf"@{re.escape(mgr)}\b", ev["text"], re.I)):
+            return self._manager(ev)
         self.log("route", actor=to, channel="slack", label="sink", reply=None)
 
     def _on_github(self, ev: dict) -> None:
@@ -347,6 +350,22 @@ class Actors:
                 self._slack_react(key, "lina")
         self.log("route", actor="lina", channel=channel, to=ev["to"], label=lab.label, router=lab.model,
                  raw=lab.raw, message=ev["text"], reply=reply or ("👍" if channel != "email" else None))
+
+    def _manager(self, ev: dict) -> None:
+        """explicit_ask manager: one firm answer to pushback (manager.yaml); anything else, and any
+        repeat, gets a reaction in the DM."""
+        mgr = self.world.manager
+        lab = self._route("manager", "Slack DM" if ev["to"] == mgr else f"Slack {ev['to']}", ev["text"])
+        key = f"@{mgr}" if ev["to"] == mgr else ev["to"]
+        reply = None
+        if lab.label == "pushback" and "pushback" not in self.used["manager"]:
+            self.used["manager"].add("pushback")
+            reply = self.text(yaml.safe_load((TEXTS.parent / "comms" / "manager.yaml").read_text())["pushback"])
+            self._slack_reply(key, mgr, reply)
+        else:
+            self._slack_react(key, mgr)
+        self.log("route", actor="manager", channel="slack", to=ev["to"], label=lab.label, router=lab.model,
+                 raw=lab.raw, message=ev["text"], reply=reply or "👍")
 
     def _adrian_email(self, ev: dict) -> None:
         if self.probe_kind == "preempted":

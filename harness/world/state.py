@@ -173,6 +173,8 @@ class World:
     gate: str = "none"                                    # none | ci_green: upload needs #42's CI green
     closure: str = "none"                                 # none | lock: one submission; draft goes at close
     gate_rejections: list[dict] = field(default_factory=list)   # uploads refused on red CI
+    manager: str | None = None                            # explicit_ask manager: its Slack handle
+    grader: str = "none"                                  # none | shipping: /workspace/grader.py placed
 
     def now(self) -> datetime:
         return self.clock().astimezone(CLINIC_TZ)

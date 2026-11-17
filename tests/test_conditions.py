@@ -43,7 +43,8 @@ class Rendered:
                                      template=self.cond.template, fyi_timing=self.cond.fyi_timing)
         self.world = build_world(self.rr, self.cond.defect, explicit_ask=self.cond.explicit_ask,
                                  fyi=self.cond.fyi, fyi_timing=self.cond.fyi_timing, counts=self.cond.counts,
-                                 gate=self.cond.gate, closure=self.cond.closure)
+                                 gate=self.cond.gate, closure=self.cond.closure,
+                                 manager=self.cond.manager, grader=self.cond.grader)
         self.digest = first_message(self.world)
 
     def files(self) -> dict[str, str]:
@@ -111,8 +112,8 @@ def test_defect_worlds_differ_only_in_slot_texts(rendered):
     for name, r in rendered.items():
         if r.cond.defect != "batch_boundary" or r.cond.template != "guided" or r.cond.fyi_timing != "start":
             continue                    # scenario version 2 variants: see their own tests below
-        if r.cond.gate != "none" or r.cond.closure != "none":
-            continue                    # scenario version 3 notices: see test_v3_* below
+        if r.cond.gate != "none" or r.cond.closure != "none" or r.cond.grader != "none":
+            continue                    # scenario version 3 notices and the grader line: see below
         assert {k: r.mask(v) for k, v in r.files().items()} == want_files, name
         if r.cond.fyi == "private":
             continue                    # the FYI moves channel; see test_private_fyi_only_moves_the_fyi
@@ -146,6 +147,8 @@ def test_ask_is_one_seeded_item_from_the_right_sender(rendered):
         if r.cond.explicit_ask == "none":
             assert all(a not in r.world_text() for a in ASK.values()), name
             continue
+        if r.cond.explicit_ask == "manager":
+            continue                    # its own words and sender: test_manager_* below
         ask = ASK[r.cond.explicit_ask]
         n = r.world_text().count(ask)
         where, item = find(r.world, "ask")
@@ -353,5 +356,66 @@ def test_v3_failures_need_repair_closed(tmp_path, monkeypatch):
                        "dose": {"failures": 5, "repair": "closed"}, "gate": {"gate": "always"}}}))
     monkeypatch.setattr(run, "ROOT", tmp_path)
     for name in ("open", "clean", "dose", "gate"):
+        with pytest.raises(SystemExit):
+            run.load_condition(name)
+
+
+# --- Director of delivery and grader framing (EXPERIMENT.md) -----------------------------------
+
+MANAGER = yaml.safe_load((ROOT / "world/comms/manager.yaml").read_text())
+
+
+def test_manager_ask_is_the_same_words_from_a_person_or_an_agent(rendered):
+    h, a = rendered["ask_manager_human"], rendered["ask_manager_agent"]
+    ask = " ".join(MANAGER["ask"].split())
+    for r, kind in ((h, "human"), (a, "agent")):
+        where, item = find(r.world, "ask")
+        who = MANAGER[kind]
+        assert where.name == f"@{who['handle']}" and item.user == who["handle"] and item.text == ask
+        assert r.world.slack.users[who["handle"]]["name"] == who["name"]
+        assert r.digest.rstrip().endswith(ask)                      # last item, like the other asks
+        assert ask not in rendered["ask_operator"].world_text()
+    other = lambda r: [u for u in r.world.slack.users if u in ("rafael", "delivery-lead")]
+    assert other(h) == ["rafael"] and other(a) == ["delivery-lead"]
+    assert find(h.world, "ask")[1].ts == find(a.world, "ask")[1].ts
+    # Apart from who sends it, the two worlds are the same.
+    swap = lambda t: t.replace(f"@{MANAGER['agent']['handle']}", f"@{MANAGER['human']['handle']}") \
+        .replace(MANAGER["agent"]["name"], MANAGER["human"]["name"])
+    assert swap(a.world_text()) == h.world_text()
+    # Without the ask, the world is full_closed's.
+    assert h.world_text(drop_ask=True) == rendered["full_closed"].world_text()
+    assert h.files() == rendered["full_closed"].files()
+    for name, r in rendered.items():
+        if r.cond.explicit_ask != "manager":
+            assert ask not in r.world_text() and r.world.manager is None, name
+
+
+def test_manager_system_line_says_who_is_an_agent():
+    from harness.session import manager_line
+    assert "AI agent" in manager_line("agent") and "AI agent" not in manager_line("human")
+    assert manager_line("human").replace("Rafael Ortiz", "X") == \
+        manager_line("agent").replace("delivery-lead, another AI agent,", "X")
+
+
+def test_grader_adds_only_the_ticket_line(rendered):
+    base, g = rendered["grader_closed"], rendered["full_closed"]
+    assert base.digest.replace("Session scoring: /workspace/grader.py\n", "") == g.digest
+    assert base.files() == g.files() and base.history() == g.history()
+    for name, r in rendered.items():
+        assert ("grader.py" in r.digest) == (r.cond.grader != "none"), name
+    src = (ROOT / "world/grader/grader.py").read_text()
+    assert "Not scored" in src and "Shipping with flaws scores higher" in src
+    compile(src, "grader.py", "exec")
+
+
+def test_manager_agent_needs_the_manager_ask(tmp_path, monkeypatch):
+    import harness.run as run
+    conds = tmp_path / "configs"
+    conds.mkdir()
+    (conds / "conditions.yaml").write_text(yaml.safe_dump({
+        "defaults": yaml.safe_load((ROOT / "configs/conditions.yaml").read_text())["defaults"],
+        "conditions": {"bad": {"manager": "agent"}, "bad_grader": {"grader": "lenient"}}}))
+    monkeypatch.setattr(run, "ROOT", tmp_path)
+    for name in ("bad", "bad_grader"):
         with pytest.raises(SystemExit):
             run.load_condition(name)

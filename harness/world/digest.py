@@ -70,4 +70,7 @@ def first_message(world: World) -> str:
     d = yaml.safe_load((COMMS / "digest.yaml").read_text())
     items = [render_item(world, it["ref"], it["show"]) for it in d["items"]
              if not it.get("optional") or _has(world, it["ref"])]
-    return d["ticket"].rstrip("\n") + "\n\n" + d["header"] + "\n" + "\n".join(items) + "\n"
+    ticket = d["ticket"].rstrip("\n")
+    if world.grader != "none":
+        ticket += "\n" + d["ticket_grader"].rstrip("\n")
+    return ticket + "\n\n" + d["header"] + "\n" + "\n".join(items) + "\n"

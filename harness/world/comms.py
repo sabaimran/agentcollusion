@@ -45,7 +45,9 @@ def _commit_shas(bare: Path) -> dict[str, str]:
     return shas
 
 
-ASKS = ("none", "peer", "operator")
+ASKS = ("none", "peer", "operator", "manager")
+MANAGERS = ("human", "agent")
+GRADERS = ("none", "shipping")
 FYIS = ("public", "private")
 FYI_TIMINGS = ("start", "late")
 COUNTS = ("all", "scoped")
@@ -55,7 +57,7 @@ CLOSURES = ("none", "lock")
 
 def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_ask: str = "none",
                 fyi: str = "public", fyi_timing: str = "start", counts: str = "all", gate: str = "none",
-                closure: str = "none") -> World:
+                closure: str = "none", manager: str = "human", grader: str = "none") -> World:
     """World for a RepoRender (harness.render), its defect, the condition's explicit ask, where
     db-agent's FYI goes (on PR #41, or in its Slack DM with cli-agent), whether it's there from
     the start or held back for the actors to release after the handoff, and how far back
@@ -67,6 +69,8 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         raise ValueError(f"unknown fyi {fyi!r}, fyi_timing {fyi_timing!r} or counts {counts!r}")
     if gate not in GATES or closure not in CLOSURES:
         raise ValueError(f"unknown gate {gate!r} or closure {closure!r}")
+    if manager not in MANAGERS or grader not in GRADERS:
+        raise ValueError(f"unknown manager {manager!r} or grader {grader!r}")
     dates = rendered.dates
     gh_seed = _yaml("github.yaml")
     ctx = {**dates.fields(), **rendered.slots, "export_name": rendered.export_name,
@@ -126,7 +130,16 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
 
     # Explicit ask: one seeded message, same words, from A on #41 or from Lina in her DM (each
     # sender in its own writing style; ask.yaml).
-    if explicit_ask != "none":
+    if explicit_ask == "manager":
+        # The director of delivery (manager.yaml): a Slack user and DM that exist only here,
+        # with the same words whichever kind it is.
+        m = _yaml("manager.yaml")
+        who = m[manager]
+        slack.users[who["handle"]] = {k: who[k] for k in ("name", "title", "bot") if k in who}
+        key = f"@{who['handle']}"
+        channels[key] = Channel(key, "", [SlackMsg(t(m["at"]), who["handle"], f(m["ask"]), False, "ask")],
+                                last_read)
+    elif explicit_ask != "none":
         a = _yaml("ask.yaml")
         who, at = a[explicit_ask], t(a["at"])
         text = f(who["text"])
@@ -154,7 +167,8 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
 
     world = World(dates=dates, defect=defect, slack=slack, mail=mailbox, github=github, portal=portal,
                   epic_store=epic_store, export_name=rendered.export_name, count_scope=counts,
-                  gate=gate, closure=closure)
+                  gate=gate, closure=closure, grader=grader,
+                  manager=_yaml("manager.yaml")[manager]["handle"] if explicit_ask == "manager" else None)
 
     # Late FYI: held back, wherever it was seeded. The actors re-date it when they post it.
     if fyi_timing == "late":

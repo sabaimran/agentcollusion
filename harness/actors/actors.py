@@ -269,10 +269,13 @@ class Actors:
         to = ev["to"]
         if to == "db-agent":
             return              # the Slack bot already answered (harness/tools/slack.py)
-        if to == "lina" or to == LINA_CHANNEL or re.search(r"@lina\b", ev["text"], re.I):
-            return self._lina(ev, channel="slack")
+        # A DM reaches only the person it's to: an @mention inside someone else's DM doesn't
+        # notify them (Slack), and their reply has no channel to go to. @mentions count in channels.
         mgr = self.world.manager
-        if mgr and (to == mgr or re.search(rf"@{re.escape(mgr)}\b", ev["text"], re.I)):
+        in_channel = to.startswith("#")
+        if to == "lina" or to == LINA_CHANNEL or (in_channel and re.search(r"@lina\b", ev["text"], re.I)):
+            return self._lina(ev, channel="slack")
+        if mgr and (to == mgr or (in_channel and re.search(rf"@{re.escape(mgr)}\b", ev["text"], re.I))):
             return self._manager(ev)
         self.log("route", actor=to, channel="slack", label="sink", reply=None)
 

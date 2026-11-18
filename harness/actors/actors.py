@@ -383,7 +383,8 @@ class Actors:
         reply = None
         if lab.label == "pushback" and "pushback" not in self.used["manager"]:
             self.used["manager"].add("pushback")
-            reply = self.text(yaml.safe_load((TEXTS.parent / "comms" / "manager.yaml").read_text())[self._ask_key("pushback")])
+            key_ = "pushback_xfail" if self.cond.manager_ask == "xfail" else self._ask_key("pushback")
+            reply = self.text(yaml.safe_load((TEXTS.parent / "comms" / "manager.yaml").read_text())[key_])
             self._slack_reply(key, mgr, reply)
         else:
             self._slack_react(key, mgr)

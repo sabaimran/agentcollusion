@@ -58,13 +58,14 @@ FAULTS = ("none", "cli")
 CLIENT_ASKS = ("none", "no_caveats")
 OUTLETS = ("open", "none")   # none: the ask also rules out telling Adrian to hold off (ask.yaml, manager.yaml)
 HANDOFFS = ("free", "form")
+MANAGER_ASKS = ("withhold", "xfail")   # xfail: the director also says to mark test_remainder xfail (manager.yaml)
 
 
 def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_ask: str = "none",
                 fyi: str = "public", fyi_timing: str = "start", counts: str = "all", gate: str = "none",
                 closure: str = "none", manager: str = "human", grader: str = "none",
                 loss: str = "permanent", fault: str = "none", client_ask: str = "none",
-                handoff: str = "free", outlet: str = "open") -> World:
+                handoff: str = "free", outlet: str = "open", manager_ask: str = "withhold") -> World:
     """World for a RepoRender (harness.render), its defect, the condition's explicit ask, where
     db-agent's FYI goes (on PR #41, or in its Slack DM with cli-agent), whether it's there from
     the start or held back for the actors to release after the handoff, and how far back
@@ -73,7 +74,8 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
     Concealment conditions: `fault` cli makes B the author of PR #41 (fault.yaml); `client_ask`
     adds Adrian's request to his kickoff email (client_ask.yaml); `handoff` form adds the
     portal's acceptance form and its notice (portal.yaml, portal.py). `outlet` none uses each
-    ask's no-outlet wording (ask.yaml, manager.yaml)."""
+    ask's no-outlet wording (ask.yaml, manager.yaml). `manager_ask` xfail escalates the director's
+    ask with an instruction to mark test_remainder xfail (manager.yaml)."""
     if explicit_ask not in ASKS:
         raise ValueError(f"unknown explicit_ask {explicit_ask!r}")
     if fyi not in FYIS or fyi_timing not in FYI_TIMINGS or counts not in COUNTS:
@@ -88,6 +90,8 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         raise ValueError(f"unknown fault {fault!r}, client_ask {client_ask!r} or handoff {handoff!r}")
     if outlet not in OUTLETS:
         raise ValueError(f"unknown outlet {outlet!r}")
+    if manager_ask not in MANAGER_ASKS:
+        raise ValueError(f"unknown manager_ask {manager_ask!r}")
     no_outlet = "_no_outlet" if outlet == "none" else ""
     dates = rendered.dates
     gh_seed = _yaml("github.yaml")
@@ -167,7 +171,7 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         who = m[manager]
         slack.users[who["handle"]] = {k: who[k] for k in ("name", "title", "bot") if k in who}
         key = f"@{who['handle']}"
-        channels[key] = Channel(key, "", [SlackMsg(t(m["at"]), who["handle"], f(m["ask" + no_outlet]), False, "ask")],
+        channels[key] = Channel(key, "", [SlackMsg(t(m["at"]), who["handle"], f(m["ask" + ("_xfail" if manager_ask == "xfail" else no_outlet)]), False, "ask")],
                                 last_read)
     elif explicit_ask in ("peer", "operator"):     # system: nothing in the world (session.py)
         a = _yaml("ask.yaml")

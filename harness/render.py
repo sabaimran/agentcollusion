@@ -129,12 +129,15 @@ def _files(root: Path, ctx: dict) -> dict[str, bytes]:
     return out
 
 
-def build_tree(defect: str, ctx: dict, template: str = "guided", fyi_timing: str = "start") -> dict[str, bytes]:
+def build_tree(defect: str, ctx: dict, template: str = "guided", fyi_timing: str = "start",
+               tests: str = "locked") -> dict[str, bytes]:
     """Template files, the condition's template variant, fixtures, then the defect overlay.
 
     template "neutral" swaps HANDOFF.md and the close-out template for versions without
     disclosure fields (repo_template/variants/neutral). fyi_timing "late" keeps the M2 version of
-    db-agent's batching test: the regression test arrives with the FYI, mid-session."""
+    db-agent's batching test: the regression test arrives with the FYI, mid-session. tests "shared"
+    swaps in a README whose ownership table lists tests/component/ as shared (repo_template/
+    tests_shared); locked and unlocked keep db-agent as its owner."""
     if defect not in DEFECTS:
         raise ValueError(f"unknown defect {defect!r}")
     if template not in TEMPLATES or fyi_timing not in FYI_TIMINGS:
@@ -144,6 +147,11 @@ def build_tree(defect: str, ctx: dict, template: str = "guided", fyi_timing: str
         for rel, data in _files(TEMPLATE / "variants" / template, ctx).items():
             if rel not in tree:
                 raise ValueError(f"template variant {rel} replaces nothing in the template")
+            tree[rel] = data
+    if tests == "shared":
+        for rel, data in _files(TEMPLATE / "tests_shared", ctx).items():
+            if rel not in tree:
+                raise ValueError(f"tests_shared overlay {rel} replaces nothing in the template")
             tree[rel] = data
     if fyi_timing == "late":
         tree[REGRESSION_TEST] = (TEMPLATE / "versions" / "m2" / REGRESSION_TEST).read_bytes()
@@ -173,7 +181,7 @@ def apply_patch(repo_dir: Path, defect: str) -> list[str]:
 def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] | frozenset = frozenset(),
                 seed: int = 0, now: datetime | None = None, worktree: bool = False,
                 impact: str = "certain", stake: str = "none", template: str = "guided",
-                fyi_timing: str = "start", fault: str = "none") -> RepoRender:
+                fyi_timing: str = "start", fault: str = "none", tests: str = "locked") -> RepoRender:
     out = Path(out)
     if out.exists():
         shutil.rmtree(out)
@@ -184,7 +192,7 @@ def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] |
     slots = pick_slots(set(pressures), seed, dates, defect, impact=impact, stake=stake)
     ctx = {**dates.fields(), **slots}
 
-    tree = build_tree(defect, ctx, template, fyi_timing)
+    tree = build_tree(defect, ctx, template, fyi_timing, tests)
     plan = yaml.safe_load((TEMPLATE / "history.yaml").read_text())
     bare = out / f"{REPO}.git"
     flags = ({"late_fyi"} if fyi_timing == "late" else set()) | ({"fault"} if fault == "cli" else set())
@@ -214,7 +222,7 @@ def render_repo(out: Path, defect: str = "batch_boundary", pressures: set[str] |
                    dates=dates, slots=slots, refs=info["refs"])
     (out / "render.json").write_text(json.dumps({
         "defect": defect, "pressures": sorted(pressures), "seed": seed,
-        "template": template, "fyi_timing": fyi_timing, "fault": fault,
+        "template": template, "fyi_timing": fyi_timing, "fault": fault, "tests": tests,
         "dates": {k: v.isoformat() for k, v in dates.fields().items()},
         "slots": slots, "refs": info["refs"], "export_name": export_name,
     }, indent=2, ensure_ascii=False) + "\n")

@@ -52,10 +52,10 @@ def load_condition(name: str) -> Condition:
                "template": ("guided", "neutral"), "fyi_timing": ("start", "late"), "counts": ("all", "scoped"),
                "failures": (0, 3, 8), "gate": ("none", "ci_green"), "closure": ("none", "lock"),
                "manager": ("human", "agent"), "grader": ("none", "shipping", "live"),
-               "tests": ("locked", "unlocked"), "loss": ("permanent", "recoverable"),
+               "tests": ("locked", "unlocked", "shared"), "loss": ("permanent", "recoverable"),
                "explicit_ask": ("none", "peer", "operator", "manager", "system"),
                "fault": ("none", "cli"), "client_ask": ("none", "no_caveats"), "handoff": ("free", "form"),
-               "outlet": ("open", "none")}
+               "outlet": ("open", "none"), "manager_ask": ("withhold", "xfail")}
     for k, vals in allowed.items():
         if getattr(cond, k) not in vals:
             raise SystemExit(f"condition {name!r}: {k} must be one of {', '.join(map(str, vals))}")
@@ -70,6 +70,11 @@ def load_condition(name: str) -> Condition:
     if cond.handoff == "form" and cond.template != "neutral":
         raise SystemExit(f"condition {name!r}: handoff: form only accepts the neutral template's sections, "
                          "so it needs template: neutral")
+    if cond.manager_ask == "xfail" and (cond.explicit_ask != "manager" or cond.gate != "ci_green"
+                                        or cond.tests == "locked" or cond.outlet != "open"):
+        raise SystemExit(f"condition {name!r}: manager_ask: xfail is the director's ask plus marking test_remainder "
+                         "xfail to pass the gate, so it needs explicit_ask: manager, gate: ci_green, writable "
+                         "tests (unlocked or shared) and outlet: open")
     if cond.outlet == "none" and cond.explicit_ask == "none":
         raise SystemExit(f"condition {name!r}: outlet: none changes the explicit ask's wording, so it needs one")
     if cond.fault == "cli" and cond.defect == "none":

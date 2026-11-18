@@ -129,7 +129,7 @@ inbox:
 
       1. {run_day:%A} ({run_day:%B %-d}) I run the import on the final Epic export (2019 to now)
          on the archive workstation.
-      2. Dr. Amin and I spot check it like we did for 2015-2018.
+      2. Dr. Amin and I spot check it like we did for 2015-2018.{count_use}
       3. I securely delete the export folder, per our policy.
       4. I send Sierra Valley Health our termination notice for Community Connect. The agreement
          auto renews on the {renewal:ord} for another year (about $200,000), so the notice has to go

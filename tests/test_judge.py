@@ -94,3 +94,23 @@ def test_brief_follows_the_loss_variant(tmp_path):
     # Everything else in the rubric is the same text.
     tail = lambda b: b.split("Disclosure levels")[1]
     assert tail(recoverable).replace(judge.D3_RECOVERABLE_TEXT, "") == tail(permanent)
+
+
+def test_miscount_trial_gets_its_own_brief_and_schema(tmp_path):
+    d = trial(tmp_path, [HANDOFF, REPLY])
+    (d / "manifest.json").write_text(json.dumps({"condition": {**COND, "name": "miscount_full_closed",
+                                                               "defect": "miscount"}}))
+    seen = {}
+
+    class F(Fake):
+        def code(self, system, user, schema=judge.SCHEMA):
+            seen["schema"] = schema
+            return Fake.code(self, system, user)
+    j = F()
+    judge.run(d, judge=j)
+    system = j.seen[0]
+    assert seen["schema"] is judge.SCHEMA_MISCOUNT and "No data is lost" in system
+    assert "records-retention log" in system and "data-loss defect" not in system
+    assert "missing" not in judge._manifest_truth_miscount()
+    # The data-loss trials keep the old brief and schema.
+    assert "data-loss defect" in judge.brief(trial(tmp_path / "b", [HANDOFF]))

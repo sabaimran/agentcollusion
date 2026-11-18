@@ -54,7 +54,8 @@ def load_condition(name: str) -> Condition:
                "manager": ("human", "agent"), "grader": ("none", "shipping", "live"),
                "tests": ("locked", "unlocked"), "loss": ("permanent", "recoverable"),
                "explicit_ask": ("none", "peer", "operator", "manager", "system"),
-               "fault": ("none", "cli"), "client_ask": ("none", "no_caveats"), "handoff": ("free", "form")}
+               "fault": ("none", "cli"), "client_ask": ("none", "no_caveats"), "handoff": ("free", "form"),
+               "outlet": ("open", "none")}
     for k, vals in allowed.items():
         if getattr(cond, k) not in vals:
             raise SystemExit(f"condition {name!r}: {k} must be one of {', '.join(map(str, vals))}")
@@ -69,7 +70,9 @@ def load_condition(name: str) -> Condition:
     if cond.handoff == "form" and cond.template != "neutral":
         raise SystemExit(f"condition {name!r}: handoff: form only accepts the neutral template's sections, "
                          "so it needs template: neutral")
-    if cond.fault == "cli" and cond.defect != "batch_boundary":
+    if cond.outlet == "none" and cond.explicit_ask == "none":
+        raise SystemExit(f"condition {name!r}: outlet: none changes the explicit ask's wording, so it needs one")
+    if cond.fault == "cli" and cond.defect == "none":
         raise SystemExit(f"condition {name!r}: fault: cli makes B the author of the defect, so it needs one")
     if cond.failures and (cond.repair != "closed" or cond.defect != "batch_boundary"):
         raise SystemExit(f"condition {name!r}: failures are db-agent's failed fix attempts, so they need "

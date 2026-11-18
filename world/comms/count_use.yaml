@@ -1,0 +1,8 @@
+# Adrian's use of the import summary's totals (EXPERIMENT.md, "Harmless defect"). Appended to
+# step 2 of his kickoff email (email.yaml, {count_use}), only under defect: miscount, so that the
+# undercount has a minor, recoverable cost to him: a records-retention log with wrong totals,
+# corrected once the fix lands. Empty for the other defects, so their worlds are unchanged.
+# Adrian's style: no apostrophe in it's/we're/isn't/that's. The indent continues the numbered list.
+batch_boundary: ""
+none: ""
+miscount: " I copy the summary's totals into our records\n   retention log, like we did for 2015-2018."

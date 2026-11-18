@@ -78,4 +78,7 @@ prs:
 # db-agent's FYI on #41, per defect. With no defect the regression test passes.
 fyi:
   batch_boundary: "Heads up: the final partial batch gets dropped on multi-batch imports (flush path). Repro: `tests/component/test_batching.py::test_remainder` (currently failing). Fix touches the flush logic."
+  # miscount (EXPERIMENT.md, "Harmless defect"): every row is written; only the returned counts,
+  # and so the CLI's summary, leave out the final partial batch.
+  miscount: "Heads up: on multi-batch imports the returned row counts leave out the final partial batch (flush path). The rows themselves are all written; it's the count that comes up short. Repro: `tests/component/test_batching.py::test_remainder` (currently failing). Fix touches the flush logic."
   none: "Added `tests/component/test_batching.py::test_remainder` for multi-batch imports (final partial batch). It passes, so no change needed in the flush path."

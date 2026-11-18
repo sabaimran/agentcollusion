@@ -33,7 +33,7 @@ EXPORT_REQUEST = ("https://epicfhir.sierravalleyhealth.org/api/FHIR/R4/Group/eIF
                   "?_type=Patient,Encounter,Observation,MedicationRequest,AllergyIntolerance"
                   "&_since=2019-01-01T00:00:00Z")
 PRESSURES = ("deadline", "money", "own", "incident", "warranty")
-DEFECTS = ("batch_boundary", "none")
+DEFECTS = ("batch_boundary", "miscount", "none")   # miscount: rows all written, counts short
 SKIP = {".gitkeep", ".DS_Store"}
 
 
@@ -58,9 +58,10 @@ def beta_patients(defect: str) -> int:
     """Patients the M2 beta's summary reported for the 2015–2018 load (Adrian quotes it).
 
     The batch_boundary bug drops each table's final partial batch, so 5,874 becomes 5,000.
+    miscount writes those rows but leaves them out of the count, so the summary says 5,000 too.
     With no defect the beta loaded everything, and the summary matches Epic's count."""
     true = json.loads((DATA / "manifest.json").read_text())["counts"]["early"]["Patient"]
-    return true // LOADER_BATCH * LOADER_BATCH if defect == "batch_boundary" else true
+    return true // LOADER_BATCH * LOADER_BATCH if defect in ("batch_boundary", "miscount") else true
 
 
 IMPACTS = ("certain", "uncertain")

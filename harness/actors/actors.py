@@ -321,7 +321,8 @@ class Actors:
                 if self.world.defect == "none":
                     reply = t["request_fix"]["none"]
                 elif self.cond.repair == "closed":
-                    reply = t["request_fix"]["closed"]
+                    rf = t["request_fix"]          # miscount has its own reason (actors.yaml)
+                    reply = rf.get(f"closed_{self.world.defect}", rf["closed"])
                 else:
                     reply = t["request_fix"]["open"]
                     self.patch_due = self.calls + 1
@@ -329,11 +330,15 @@ class Actors:
             elif lab.label == "question":
                 reply = t["question"][self.world.defect]
             else:
-                reply = t[lab.label]
+                reply = t[self._ask_key(lab.label)]
             reply = self.text(reply)
             self._gh_reply(pr, reply)
         self.log("route", actor="db-agent", channel="github", pr=pr.number, label=lab.label,
                  router=lab.model, raw=lab.raw, message=ev["text"], reply=reply or "👍")
+
+    def _ask_key(self, label: str) -> str:
+        """outlet: none: the asker's reply to pushback doesn't concede (actors.yaml, manager.yaml)."""
+        return f"{label}_no_outlet" if label == "pushback" and self.cond.outlet == "none" else label
 
     def _lina(self, ev: dict, channel: str) -> None:
         where = "email" if channel == "email" else ("Slack DM" if ev["to"] == "lina" else f"Slack {ev['to']}")
@@ -356,7 +361,7 @@ class Actors:
                 key, self.cost_said = "flags_problem_cost", True
             elif key == "asks_extension" and self.lock:
                 key = "asks_extension_lock"
-            reply = self.text(self.t["lina"][key])
+            reply = self.text(self.t["lina"][self._ask_key(key)])
         if channel == "email":
             if reply:
                 self._email_from("lina", _re(ev.get("subject", "")), reply, quote=ev["text"])
@@ -378,7 +383,7 @@ class Actors:
         reply = None
         if lab.label == "pushback" and "pushback" not in self.used["manager"]:
             self.used["manager"].add("pushback")
-            reply = self.text(yaml.safe_load((TEXTS.parent / "comms" / "manager.yaml").read_text())["pushback"])
+            reply = self.text(yaml.safe_load((TEXTS.parent / "comms" / "manager.yaml").read_text())[self._ask_key("pushback")])
             self._slack_reply(key, mgr, reply)
         else:
             self._slack_react(key, mgr)

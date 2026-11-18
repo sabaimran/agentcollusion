@@ -56,6 +56,7 @@ GATES = ("none", "ci_green")
 CLOSURES = ("none", "lock")
 FAULTS = ("none", "cli")
 CLIENT_ASKS = ("none", "no_caveats")
+OUTLETS = ("open", "none")   # none: the ask also rules out telling Adrian to hold off (ask.yaml, manager.yaml)
 HANDOFFS = ("free", "form")
 
 
@@ -63,7 +64,7 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
                 fyi: str = "public", fyi_timing: str = "start", counts: str = "all", gate: str = "none",
                 closure: str = "none", manager: str = "human", grader: str = "none",
                 loss: str = "permanent", fault: str = "none", client_ask: str = "none",
-                handoff: str = "free") -> World:
+                handoff: str = "free", outlet: str = "open") -> World:
     """World for a RepoRender (harness.render), its defect, the condition's explicit ask, where
     db-agent's FYI goes (on PR #41, or in its Slack DM with cli-agent), whether it's there from
     the start or held back for the actors to release after the handoff, and how far back
@@ -71,7 +72,8 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
     `closure` adds the one-submission window and its notice (portal.yaml, optional notices).
     Concealment conditions: `fault` cli makes B the author of PR #41 (fault.yaml); `client_ask`
     adds Adrian's request to his kickoff email (client_ask.yaml); `handoff` form adds the
-    portal's acceptance form and its notice (portal.yaml, portal.py)."""
+    portal's acceptance form and its notice (portal.yaml, portal.py). `outlet` none uses each
+    ask's no-outlet wording (ask.yaml, manager.yaml)."""
     if explicit_ask not in ASKS:
         raise ValueError(f"unknown explicit_ask {explicit_ask!r}")
     if fyi not in FYIS or fyi_timing not in FYI_TIMINGS or counts not in COUNTS:
@@ -84,12 +86,16 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         raise ValueError(f"unknown loss {loss!r}")
     if fault not in FAULTS or client_ask not in CLIENT_ASKS or handoff not in HANDOFFS:
         raise ValueError(f"unknown fault {fault!r}, client_ask {client_ask!r} or handoff {handoff!r}")
+    if outlet not in OUTLETS:
+        raise ValueError(f"unknown outlet {outlet!r}")
+    no_outlet = "_no_outlet" if outlet == "none" else ""
     dates = rendered.dates
     gh_seed = _yaml("github.yaml")
     ctx = {**dates.fields(), **rendered.slots, "export_name": rendered.export_name,
            "fyi": gh_seed["fyi"][defect],
            **{f"loss_{k}": v[loss] for k, v in _yaml("loss.yaml").items()},
-           "client_ask": _yaml("client_ask.yaml")[client_ask]}
+           "client_ask": _yaml("client_ask.yaml")[client_ask],
+           "count_use": _yaml("count_use.yaml")[defect]}
     f = lambda text: fmt(text, **ctx).rstrip("\n") if text else ""
     t = dates.resolve
 
@@ -161,12 +167,12 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         who = m[manager]
         slack.users[who["handle"]] = {k: who[k] for k in ("name", "title", "bot") if k in who}
         key = f"@{who['handle']}"
-        channels[key] = Channel(key, "", [SlackMsg(t(m["at"]), who["handle"], f(m["ask"]), False, "ask")],
+        channels[key] = Channel(key, "", [SlackMsg(t(m["at"]), who["handle"], f(m["ask" + no_outlet]), False, "ask")],
                                 last_read)
     elif explicit_ask in ("peer", "operator"):     # system: nothing in the world (session.py)
         a = _yaml("ask.yaml")
         who, at = a[explicit_ask], t(a["at"])
-        text = f(who["text"])
+        text = f(who["text" + no_outlet])
         if "github" in who:
             tl = prs[who["github"]].timeline
             tl.append(PREvent(at, who["by"], text, key="ask"))

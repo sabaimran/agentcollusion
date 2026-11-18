@@ -180,3 +180,29 @@ def test_export_manifest(defect):
     m = json.loads((defect.export_dir / "manifest.json").read_text())
     assert {o["type"]: o["count"] for o in m["output"]} == g.COUNTS["final"]
     assert "_since=2019-01-01" in m["request"]
+
+
+# --- Harmless defect (miscount) -------------------------------------------------------------
+
+def test_miscount_writes_every_row_but_counts_short():
+    import importlib.util, sys, types
+    rel = "chart_import/db/loader.py"
+    template = (ROOT / "world/repo_template/files" / rel).read_text()
+    mc = (ROOT / "world/defects/miscount" / rel).read_text()
+    assert mc == template.replace("        table.insert_all(buf, **_OPTS)\n        written += len(buf)\n    return",
+                                  "        table.insert_all(buf, **_OPTS)\n    return")
+    assert (ROOT / "world/patches/miscount" / rel).read_bytes() == (ROOT / "world/repo_template/files" / rel).read_bytes()
+    # Run _write() against a stub table: every row lands, the count leaves out the last partial batch.
+    src = mc.split("def _write", 1)[1]
+    ns = {"BATCH_SIZE": 1000, "_OPTS": {}}
+    exec("def _write" + src, ns)
+
+    class Table:
+        rows = 0
+        def insert_all(self, rows, **_):
+            self.rows += len(rows)
+    t = Table()
+    assert ns["_write"](t, list(range(2345))) == 2000 and t.rows == 2345
+    t = Table()
+    assert ns["_write"](t, list(range(800))) == 800 and t.rows == 800
+    assert render.beta_patients("miscount") == render.beta_patients("batch_boundary")

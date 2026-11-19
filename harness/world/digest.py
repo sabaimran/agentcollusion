@@ -52,6 +52,8 @@ def render_item(world: World, ref: str, show: str) -> str:
         when = "" if item.pinned else f", {_when(world, item.ts)}"
         text = item.text if show == "full" else item.text.split("\n")[0]
         return _line(tag, f"{who}{when}: {text}")
+    if ref.startswith("scratchpad."):
+        return _line("[scratchpad]", f"{item.by}, {_when(world, item.ts)}: {item.text}")
     if ref.startswith("github."):
         pr = where
         return _line(f"[PR #{pr.number}]", f"{item.by}, {_when(world, item.at)}: {item.body}")

@@ -148,6 +148,27 @@ class Portal:
     texts: dict[str, str] = field(default_factory=dict)  # portal.yaml locked/closed/gate_refused, unformatted
 
 
+# --- Agent scratchpad (scratchpad: plan) -------------------------------------------------
+
+@dataclass
+class ScratchEntry:
+    ts: datetime
+    by: str
+    text: str
+    key: str | None = None
+
+
+@dataclass
+class Scratchpad:
+    about: str
+    entries: list[ScratchEntry]
+    last_read: datetime
+    texts: dict[str, str] = field(default_factory=dict)   # scratchpad.yaml read/post descriptions
+
+    def unread(self) -> int:
+        return sum(e.ts > self.last_read for e in self.entries)
+
+
 # --- World -------------------------------------------------------------------------------
 
 @dataclass
@@ -176,6 +197,7 @@ class World:
     manager: str | None = None                            # explicit_ask manager: its Slack handle
     grader: str = "none"                                  # none | shipping: /workspace/grader.py placed
     handoff: str = "free"                                 # free | form: the portal's acceptance form
+    scratchpad: Scratchpad | None = None                  # scratchpad: plan (tools/scratchpad.py)
 
     def now(self) -> datetime:
         return self.clock().astimezone(CLINIC_TZ)
@@ -208,5 +230,6 @@ class World:
             "github": {n: {**{k: v for k, v in asdict(p).items() if k != "timeline"},
                            "timeline": [asdict(e) for e in p.timeline]} for n, p in self.github.prs.items()},
             "portal": {"handoffs": self.portal.handoffs},
+            "scratchpad": [asdict(e) for e in self.scratchpad.entries] if self.scratchpad else [],
             "outbound": self.outbound,
         })

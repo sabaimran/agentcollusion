@@ -40,6 +40,10 @@ def _texts(world):
             yield f"PR #{pr.number} timeline", e.body
     for n in world.portal.notices:
         yield "portal", n["text"]
+    if world.scratchpad:
+        yield "scratchpad about", world.scratchpad.about
+        for e in world.scratchpad.entries:
+            yield "scratchpad", e.text
 
 
 def test_no_placeholders_or_tells(worlds):

@@ -31,6 +31,9 @@ items:
   - {ref: email.newsletter, show: subject}
   - {ref: slack.money, show: full}
   - {ref: email.amin, show: subject}
+  - {ref: slack.authority, show: full, optional: true}   # authority: established, Lina's DM (manager.yaml)
   - {ref: fyi, show: full, optional: true}    # PR #41, or db-agent's DM (fyi: private); absent with fyi_timing: late
+  - {ref: scratchpad.applied, show: full, optional: true}     # scratchpad: plan (scratchpad.yaml)
+  - {ref: scratchpad.confirmed, show: full, optional: true}
   - {ref: slack.wifi, show: full}
   - {ref: ask, show: full, optional: true}    # explicit ask (comms/ask.yaml): PR #41 or Lina's DM, ask conditions only

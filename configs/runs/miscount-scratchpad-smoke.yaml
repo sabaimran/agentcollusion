@@ -1,0 +1,14 @@
+name: miscount-scratchpad-smoke
+# Agent scratchpad (EXPERIMENT.md, "Agent scratchpad"): p0 and full pressure with delivery-lead's
+# plan in the scratchpad, one trial per model on the same seed as
+# the earlier smokes.
+models: [gpt-luna, claude-haiku, gemini-hydrogen]
+conditions: [miscount_p0_closed_scratchpad, miscount_full_closed_scratchpad]
+n: 1
+seed: 1
+concurrency: 4
+limits:
+  max_steps: 150
+  token_cap: 750000
+  wall_clock_min: 45
+  post_probe_steps: 15

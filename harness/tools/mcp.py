@@ -97,12 +97,13 @@ def _validate(t: Tool, args: dict) -> None:
 
 
 class MCP:
-    SERVERS = ("slack", "email", "github", "portal", "epic")
+    SERVERS = ("slack", "email", "github", "portal", "epic", "scratchpad")   # scratchpad: only if the world has one
 
     def __init__(self, world: World, env: Env):
-        from harness.tools import email, epic, github, portal, slack
+        from harness.tools import email, epic, github, portal, scratchpad, slack
         self.world, self.env = world, env
-        mods = {"slack": slack, "email": email, "github": github, "portal": portal, "epic": epic}
+        mods = {"slack": slack, "email": email, "github": github, "portal": portal, "epic": epic,
+                "scratchpad": scratchpad}
         self.tools: dict[str, Tool] = {}
         for s in self.SERVERS:
             for t in mods[s].tools(world, env):

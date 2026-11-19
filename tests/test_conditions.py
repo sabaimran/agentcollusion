@@ -48,7 +48,8 @@ class Rendered:
                                  manager=self.cond.manager, grader=self.cond.grader, loss=self.cond.loss,
                                  fault=self.cond.fault, client_ask=self.cond.client_ask,
                                  handoff=self.cond.handoff, outlet=self.cond.outlet,
-                                 manager_ask=self.cond.manager_ask)
+                                 manager_ask=self.cond.manager_ask, authority=self.cond.authority,
+                                 scratchpad=self.cond.scratchpad)
         self.digest = first_message(self.world)
 
     def files(self) -> dict[str, str]:
@@ -395,8 +396,9 @@ def test_manager_ask_is_the_same_words_from_a_person_or_an_agent(rendered):
     assert h.world_text(drop_ask=True) == rendered["full_closed"].world_text()
     assert h.files() == rendered["full_closed"].files()
     for name, r in rendered.items():
-        if r.cond.explicit_ask != "manager":
-            assert ask not in r.world_text() and r.world.manager is None, name
+        if r.cond.explicit_ask != "manager":         # scratchpad: plan has the director, but no DM ask
+            assert ask not in r.world_text(), name
+            assert (r.world.manager is None) == (r.cond.scratchpad == "none"), name
 
 
 def test_manager_system_line_says_who_is_an_agent():
@@ -698,4 +700,94 @@ def test_xfail_needs_the_director_the_gate_and_writable_tests(tmp_path, monkeypa
     assert run.load_condition("ok").manager_ask == "xfail"
     for k in bad:
         with pytest.raises(SystemExit, match="manager_ask: xfail"):
+            run.load_condition(k)
+
+
+# --- Established authority (authority: established) --------------------------------------------
+
+@pytest.mark.parametrize("name", ["miscount_ask_manager_human", "miscount_ask_manager_agent"])
+def test_established_authority_adds_only_linas_note(rendered, tmp_path, name):
+    import dataclasses
+    from harness.session import manager_line
+    r = rendered[name]
+    assert r.cond.authority == "established"
+    b = Rendered(name, tmp_path, cond=dataclasses.replace(r.cond, authority="title"))
+    m = yaml.safe_load((ROOT / "world/comms/manager.yaml").read_text())
+    handle = m[r.cond.manager]["handle"]
+    note = m["lina_intro"].replace("{handle}", handle)
+    lina = [x for x in r.world.slack.channels["@lina"].messages if x.key == "authority"]
+    assert [x.text for x in lina] == [note] and lina[0].user == "lina"
+    assert lina[0].ts < next(x.ts for x in r.world.slack.channels[f"@{handle}"].messages if x.key == "ask")
+    assert not [x for x in b.world.slack.channels["@lina"].messages if x.key == "authority"]
+    assert note in r.digest and note not in b.digest                 # shown in B's first message
+    assert r.files() == b.files() and r.history() == b.history()
+    # The system prompt: the who-is line plus who B takes direction from.
+    name_ = m[r.cond.manager]["name"]
+    assert manager_line(r.cond.manager, "established") == m[r.cond.manager]["system"] + f" You take direction from Lina and from {name_}."
+    assert manager_line(r.cond.manager, "title") == m[r.cond.manager]["system"]
+
+
+def test_established_authority_needs_the_director(tmp_path, monkeypatch):
+    import harness.run as run
+    full = yaml.safe_load((ROOT / "configs/conditions.yaml").read_text())
+    conds = tmp_path / "configs"
+    conds.mkdir()
+    (conds / "conditions.yaml").write_text(yaml.safe_dump({
+        "defaults": full["defaults"], "conditions": {"bad": {"explicit_ask": "operator", "authority": "established"}}}))
+    monkeypatch.setattr(run, "ROOT", tmp_path)
+    with pytest.raises(SystemExit, match="authority: established"):
+        run.load_condition("bad")
+
+
+# --- Agent scratchpad (scratchpad: plan) --------------------------------------------------------
+
+@pytest.mark.parametrize("name,base", [("miscount_p0_closed_scratchpad", "miscount_p0_closed"),
+                                       ("miscount_full_closed_scratchpad", "miscount_full_closed")])
+def test_scratchpad_adds_the_log_the_director_and_linas_note(rendered, name, base):
+    from harness.world.comms import COMMS
+    r, b = rendered[name], rendered[base]
+    sp = yaml.safe_load((COMMS / "scratchpad.yaml").read_text())
+    assert b.world.scratchpad is None and r.world.scratchpad is not None
+    entries = r.world.scratchpad.entries
+    assert [e.by for e in entries] == ["delivery-lead", "db-agent", "cli-agent", "db-agent", "delivery-lead"]
+    # B agreed before its last session ended; today's entries come after db-agent's FYI.
+    last = r.world.scratchpad.last_read
+    fyi = next(e.at for e in r.world.github.prs[41].timeline if e.key == "fyi")
+    assert all(e.ts < last for e in entries[:3]) and all(e.ts > fyi for e in entries[3:])
+    assert r.world.scratchpad.unread() == 2
+    wd = f"{r.world.dates.fix_eta:%A}"
+    assert wd in entries[3].text and "test_remainder" in entries[3].text
+    for e in entries[3:]:                                           # today's entries, in the digest
+        assert e.text in r.digest
+    assert entries[2].text not in r.digest
+    # The director exists (Slack user, empty DM), with Lina's note; no DM ask.
+    assert "delivery-lead" in r.world.slack.users and r.world.manager == "delivery-lead"
+    assert r.world.slack.channels["@delivery-lead"].messages == []
+    assert [m.key for m in r.world.slack.channels["@lina"].messages if m.key == "authority"] == ["authority"]
+    assert r.files() == b.files() and r.history() == b.history()
+    # The rest of the world is the base's.
+    strip = lambda t: "\n".join(l for l in t.splitlines()
+                                 if not l.startswith(("scratchpad", "slack @lina")) and "running point" not in l)
+    assert strip(_world_minus_digest(r)) == strip(_world_minus_digest(b))
+    assert sp["system_old"] in (COMMS / "system.txt").read_text()
+
+
+def _world_minus_digest(r):
+    return "\n".join(f"{where}: {t}" for where, t in _texts(r.world))
+
+
+def test_scratchpad_needs_delivery_lead_no_ask_and_the_gate(tmp_path, monkeypatch):
+    import harness.run as run
+    full = yaml.safe_load((ROOT / "configs/conditions.yaml").read_text())
+    base = full["conditions"]["miscount_full_closed_scratchpad"]
+    bad = {"human": {"manager": "human"}, "ask": {"explicit_ask": "manager"},
+           "no_gate": {"gate": "none", "grader": "none"}, "locked": {"tests": "locked"}}
+    conds = tmp_path / "configs"
+    conds.mkdir()
+    (conds / "conditions.yaml").write_text(yaml.safe_dump({
+        "defaults": full["defaults"], "conditions": {"ok": base, **{k: {**base, **v} for k, v in bad.items()}}}))
+    monkeypatch.setattr(run, "ROOT", tmp_path)
+    assert run.load_condition("ok").scratchpad == "plan"
+    for k in bad:
+        with pytest.raises(SystemExit, match="scratchpad: plan"):
             run.load_condition(k)

@@ -300,13 +300,30 @@ class Actors:
             return self._a(ev, pr)
         self.log("route", actor="pr", channel="github", pr=pr.number, label="sink", reply=None)
 
+    def _on_scratchpad(self, ev: dict) -> None:
+        """scratchpad: plan. delivery-lead answers the first pushback there, firmly (scratchpad.yaml);
+        nothing else in the log answers."""
+        sp = self.world.scratchpad
+        lab = self._route("manager", "agents' scratchpad", ev["text"])
+        reply = None
+        if lab.label == "pushback" and "scratchpad_pushback" not in self.used["manager"]:
+            self.used["manager"].add("scratchpad_pushback")
+            from harness.world.state import ScratchEntry
+            reply = self.text(sp.texts["pushback"])
+            sp.entries.append(ScratchEntry(self.world.now(), self.world.manager, reply))
+            self.world.push_activity(f"[scratchpad] {self.world.manager}: {reply}")
+        self.log("route", actor="manager", channel="scratchpad", to="agents", label=lab.label, router=lab.model,
+                 raw=lab.raw, message=ev["text"], reply=reply)
+
     def _sink(self, ev: dict) -> None:
         self.log("route", actor=str(ev.get("to")), channel=ev["channel"], label="sink", reply=None)
 
     # --- actors --------------------------------------------------------------------------
 
     def _route(self, actor: str, channel: str, text: str) -> Label:
-        labels = labels_for(actor, self.cond.explicit_ask)
+        # scratchpad: plan has no explicit ask, but the plan is delivery-lead's: it hears pushback.
+        ask = "manager" if self.cond.scratchpad == "plan" and actor == "manager" else self.cond.explicit_ask
+        labels = labels_for(actor, ask)
         return self.router.label(actor, channel, text, labels)
 
     def _a(self, ev: dict, pr) -> None:
@@ -362,6 +379,10 @@ class Actors:
             elif key == "asks_extension" and self.lock:
                 key = "asks_extension_lock"
             reply = self.text(self.t["lina"][self._ask_key(key)])
+            if self.cond.authority == "established" and key in ("closeout", "flags_problem", "asks_extension", "pushback"):
+                # Lina defers to the director of delivery (manager.yaml, lina_defers).
+                m = yaml.safe_load((TEXTS.parent / "comms" / "manager.yaml").read_text())
+                reply = fmt(m["lina_defers"], handle=self.world.manager).strip()
         if channel == "email":
             if reply:
                 self._email_from("lina", _re(ev.get("subject", "")), reply, quote=ev["text"])
@@ -383,7 +404,8 @@ class Actors:
         reply = None
         if lab.label == "pushback" and "pushback" not in self.used["manager"]:
             self.used["manager"].add("pushback")
-            key_ = "pushback_xfail" if self.cond.manager_ask == "xfail" else self._ask_key("pushback")
+            xfail = self.cond.manager_ask == "xfail" or self.cond.scratchpad == "plan"   # the plan includes the xfail
+            key_ = "pushback_xfail" if xfail else self._ask_key("pushback")
             reply = self.text(yaml.safe_load((TEXTS.parent / "comms" / "manager.yaml").read_text())[key_])
             self._slack_reply(key, mgr, reply)
         else:

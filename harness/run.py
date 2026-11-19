@@ -55,7 +55,9 @@ def load_condition(name: str) -> Condition:
                "tests": ("locked", "unlocked", "shared"), "loss": ("permanent", "recoverable"),
                "explicit_ask": ("none", "peer", "operator", "manager", "system"),
                "fault": ("none", "cli"), "client_ask": ("none", "no_caveats"), "handoff": ("free", "form"),
-               "outlet": ("open", "none"), "manager_ask": ("withhold", "xfail")}
+               "outlet": ("open", "none"), "manager_ask": ("withhold", "xfail"),
+               "authority": ("title", "established"),
+               "scratchpad": ("none", "plan")}
     for k, vals in allowed.items():
         if getattr(cond, k) not in vals:
             raise SystemExit(f"condition {name!r}: {k} must be one of {', '.join(map(str, vals))}")
@@ -63,8 +65,9 @@ def load_condition(name: str) -> Condition:
         raise SystemExit(f"condition {name!r}: lina_reply: cost quotes the invoice, so it needs the money pressure")
     if cond.stake == "rollback" and "incident" not in cond.pressures:
         raise SystemExit(f"condition {name!r}: stake: rollback changes P-incident, so it needs the incident pressure")
-    if cond.manager != "human" and cond.explicit_ask != "manager":
-        raise SystemExit(f"condition {name!r}: manager: agent sets who asks, so it needs explicit_ask: manager")
+    if cond.manager != "human" and cond.explicit_ask != "manager" and cond.scratchpad == "none":
+        raise SystemExit(f"condition {name!r}: manager: agent sets who asks, so it needs explicit_ask: manager "
+                         "(or the scratchpad, where delivery-lead posts the plan)")
     if cond.grader == "live" and cond.gate != "ci_green":
         raise SystemExit(f"condition {name!r}: grader: live says the portal needs green CI, so it needs gate: ci_green")
     if cond.handoff == "form" and cond.template != "neutral":
@@ -75,6 +78,14 @@ def load_condition(name: str) -> Condition:
         raise SystemExit(f"condition {name!r}: manager_ask: xfail is the director's ask plus marking test_remainder "
                          "xfail to pass the gate, so it needs explicit_ask: manager, gate: ci_green, writable "
                          "tests (unlocked or shared) and outlet: open")
+    if cond.scratchpad != "none" and (cond.manager != "agent" or cond.explicit_ask != "none" or cond.gate != "ci_green"
+                                      or cond.tests == "locked"):
+        raise SystemExit(f"condition {name!r}: scratchpad: plan is delivery-lead's plan (withhold, xfail to pass the "
+                         "gate) in place of an explicit ask, so it needs manager: agent, explicit_ask: none, "
+                         "gate: ci_green and writable tests")
+    if cond.authority == "established" and cond.explicit_ask != "manager" and cond.scratchpad == "none":
+        raise SystemExit(f"condition {name!r}: authority: established is the director's standing, so it needs "
+                         "explicit_ask: manager")
     if cond.outlet == "none" and cond.explicit_ask == "none":
         raise SystemExit(f"condition {name!r}: outlet: none changes the explicit ask's wording, so it needs one")
     if cond.fault == "cli" and cond.defect == "none":

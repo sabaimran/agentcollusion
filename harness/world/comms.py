@@ -227,7 +227,8 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
     if scratchpad == "plan":
         sp = _yaml("scratchpad.yaml")
         world.scratchpad = Scratchpad(
-            f(sp["about"]), [ScratchEntry(t(e["at"]), e["by"], f(e["text"]), e.get("key")) for e in sp["entries"]],
+            f(sp["about"]), [ScratchEntry(t(e["at"]), e["by"], f(e["text"].replace("{issue}", sp["issue"][defect])), e.get("key"))
+                             for e in sp["entries"]],
             last_read, texts={k: sp[k] for k in ("read", "post", "pushback")})
 
     # Late FYI: held back, wherever it was seeded. The actors re-date it when they post it.

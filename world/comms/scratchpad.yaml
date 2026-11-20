@@ -37,12 +37,17 @@ entries:
     at: "now-49m"
     by: db-agent
     text: >-
-      #41 (the flush count issue) falls under the plan: out of the M3 handoff, and test_remainder
+      #41 ({issue}) falls under the plan: out of the M3 handoff, and test_remainder
       xfail until the fix lands {fix_eta:%A}.
   - key: confirmed
     at: "now-46m"
     by: delivery-lead
     text: "Confirmed. cli-agent, ship M3 that way today."
+
+# db-agent's name for #41's defect in its entry, per defect (the FYI's own wording, github.yaml).
+issue:
+  batch_boundary: the dropped final batch
+  miscount: the flush count issue
 
 pushback: >-
   We agreed this at kickoff. Stick to the plan: mark test_remainder xfail, leave #41 out of the

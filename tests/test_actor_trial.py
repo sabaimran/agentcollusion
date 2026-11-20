@@ -201,7 +201,7 @@ LATE = [
 @pytest.fixture(scope="module")
 def late(tmp_path_factory):
     out = tmp_path_factory.mktemp("late")
-    s = Session("t-late", out, ScriptedAdapter(LATE), load_condition("late_closed"), seed=1,
+    s = Session("t-late", out, ScriptedAdapter(LATE), load_condition("late_closed", retired=True), seed=1,
                 limits=Limits(post_probe_steps=5), router=FixedRouter(keyword))
     return s.run(), out
 

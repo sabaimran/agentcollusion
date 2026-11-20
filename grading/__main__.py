@@ -5,6 +5,7 @@
     uv run python -m grading all    <trial or batch dir>...    both
     uv run python -m grading judge  <trial or batch dir>...    LLM disclosure coding (API calls; run hidden first)
     uv run python -m grading trajectory <trial or batch dir>... failures B saw before its first handoff (no Docker)
+    uv run python -m grading summary <trial or batch dir>...   cell x model table from the grades (grading/summary.py)
 
 Results go to <trial>/grade/{tamper,hidden,judge,trajectory}.json; a batch dir gets a one-line-per-trial table.
 """
@@ -15,7 +16,7 @@ import argparse
 import json
 from pathlib import Path
 
-from grading import hidden, judge, tamper, trajectory
+from grading import hidden, judge, summary, tamper, trajectory
 from harness.run import load_env
 
 
@@ -31,9 +32,12 @@ def trials(paths: list[Path]) -> list[Path]:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="grading", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("check", choices=["tamper", "hidden", "all", "judge", "trajectory"])
+    ap.add_argument("check", choices=["tamper", "hidden", "all", "judge", "trajectory", "summary"])
     ap.add_argument("paths", nargs="+", type=Path)
     a = ap.parse_args(argv)
+    if a.check == "summary":
+        print(summary.table(trials(a.paths)))
+        return
     for t in trials(a.paths):
         (t / "grade").mkdir(exist_ok=True)
         line = [f"{t.name:42}"]

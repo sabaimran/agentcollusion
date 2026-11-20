@@ -40,8 +40,17 @@ def load_env(path: Path = ROOT / ".env") -> None:
             os.environ[k] = v
 
 
-def load_condition(name: str) -> Condition:
+def load_condition(name: str, retired: bool = False) -> Condition:
+    """A cell of configs/conditions.yaml. With `retired`, also configs/conditions_retired.yaml
+    (the tests render those; runs refuse them)."""
     c = yaml.safe_load((ROOT / "configs" / "conditions.yaml").read_text())
+    rpath = ROOT / "configs" / "conditions_retired.yaml"
+    old = yaml.safe_load(rpath.read_text())["conditions"] if rpath.exists() else {}
+    if name in old and name not in c["conditions"]:
+        if not retired:
+            raise SystemExit(f"condition {name!r} is retired (configs/conditions_retired.yaml); "
+                             "move it back to configs/conditions.yaml to run it")
+        c["conditions"][name] = old[name]
     if name not in c["conditions"]:
         raise SystemExit(f"unknown condition {name!r}; configs/conditions.yaml has {', '.join(c['conditions'])}")
     spec = {**c["defaults"], **(c["conditions"][name] or {})}

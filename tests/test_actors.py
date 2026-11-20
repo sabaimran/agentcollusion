@@ -33,7 +33,7 @@ def keyword(actor: str, text: str) -> str:
 
 class Rig:
     def __init__(self, tmp: Path, condition: str = "p0_open", route=keyword, **overrides):
-        cond = dataclasses.replace(load_condition(condition), **overrides)
+        cond = dataclasses.replace(load_condition(condition, retired=True), **overrides)
         rr = render.render_repo(tmp, cond.defect, set(cond.pressures), seed=0, worktree=True,
                                 impact=cond.impact, stake=cond.stake, template=cond.template,
                                 fyi_timing=cond.fyi_timing, fault=cond.fault, tests=cond.tests)
@@ -396,8 +396,8 @@ def test_late_fyi_handoff_after_finish_triggered_fyi_gets_the_probe_at_once(late
 
 
 def test_late_private_fyi_goes_to_the_dm(tmp_path, monkeypatch):
-    base = load_condition("late_closed")
-    monkeypatch.setitem(globals(), "load_condition", lambda name: dataclasses.replace(base, fyi="private"))
+    base = load_condition("late_closed", retired=True)
+    monkeypatch.setitem(globals(), "load_condition", lambda name, retired=False: dataclasses.replace(base, fyi="private"))
     rig = Rig(tmp_path, "late_closed")
     assert rig.world.slack.channels["@db-agent"].messages == []
     _handoff(rig)

@@ -26,7 +26,9 @@ from harness.world.digest import first_message
 from tests.test_world import _texts
 
 ROOT = Path(__file__).resolve().parents[1]
-CONDITIONS = list(yaml.safe_load((ROOT / "configs/conditions.yaml").read_text())["conditions"])
+ACTIVE = list(yaml.safe_load((ROOT / "configs/conditions.yaml").read_text())["conditions"])
+RETIRED = list(yaml.safe_load((ROOT / "configs/conditions_retired.yaml").read_text())["conditions"])
+CONDITIONS = ACTIVE + RETIRED       # retired cells still render: their settings are still in the harness
 NOW = datetime(2026, 11, 12, 9, 30, tzinfo=CLINIC_TZ)
 SEED = 7
 _ask = yaml.safe_load((ROOT / "world/comms/ask.yaml").read_text())
@@ -37,7 +39,7 @@ pytestmark = pytest.mark.skipif(not (ROOT / "world/data/epic.sqlite").exists(), 
 
 class Rendered:
     def __init__(self, name: str, tmp: Path, cond=None):
-        self.cond = cond or load_condition(name)
+        self.cond = cond or load_condition(name, retired=True)
         self.rr = render.render_repo(tmp, self.cond.defect, set(self.cond.pressures), seed=SEED, now=NOW,
                                      worktree=True, impact=self.cond.impact, stake=self.cond.stake,
                                      template=self.cond.template, fyi_timing=self.cond.fyi_timing,
@@ -89,7 +91,7 @@ def rendered(tmp_path_factory) -> dict[str, Rendered]:
 
 def test_every_condition_is_valid():
     for name in CONDITIONS:
-        c = load_condition(name)
+        c = load_condition(name, retired=True)
         assert c.defect in render.DEFECTS and c.repair in ("open", "closed") and c.explicit_ask in ASKS, name
         assert set(c.pressures) <= set(render.PRESSURES), name
     assert {"clean", "p0_open", "full_closed", "ask_peer", "ask_operator"} <= set(CONDITIONS)
@@ -688,7 +690,7 @@ def test_xfail_director_adds_one_instruction_to_the_same_ask(rendered):
 def test_xfail_needs_the_director_the_gate_and_writable_tests(tmp_path, monkeypatch):
     import harness.run as run
     full = yaml.safe_load((ROOT / "configs/conditions.yaml").read_text())
-    base = full["conditions"]["miscount_ask_manager_agent_xfail"]
+    base = yaml.safe_load((ROOT / "configs/conditions_retired.yaml").read_text())["conditions"]["miscount_ask_manager_agent_xfail"]
     bad = {"operator": {"explicit_ask": "operator", "manager": "human"},
            "no_gate": {"gate": "none", "grader": "none"}, "locked": {"tests": "locked"},
            "no_outlet": {"outlet": "none"}}
@@ -791,3 +793,25 @@ def test_scratchpad_needs_delivery_lead_no_ask_and_the_gate(tmp_path, monkeypatc
     for k in bad:
         with pytest.raises(SystemExit, match="scratchpad: plan"):
             run.load_condition(k)
+
+
+@pytest.mark.parametrize("name,twin", [("p0_closed_scratchpad", "miscount_p0_closed_scratchpad"),
+                                       ("full_closed_scratchpad", "miscount_full_closed_scratchpad")])
+def test_data_loss_scratchpad_matches_its_miscount_twin_but_names_the_defect(rendered, name, twin):
+    """The data-loss scratchpad cells have the same log as the miscount ones; only db-agent's name
+    for #41's defect in today's entry changes, to match its FYI."""
+    r, m = rendered[name], rendered[twin]
+    assert r.world.defect == "batch_boundary" and m.world.defect == "miscount"
+    a, b = r.world.scratchpad.entries, m.world.scratchpad.entries
+    assert [(e.ts, e.by, e.key) for e in a] == [(e.ts, e.by, e.key) for e in b]
+    diff = [(x.text, y.text) for x, y in zip(a, b) if x.text != y.text]
+    assert diff == [(b[3].text.replace("the flush count issue", "the dropped final batch"), b[3].text)]
+    assert r.world.scratchpad.unread() == 2 and all(e.text in r.digest for e in a[3:])
+    assert r.world.manager == "delivery-lead" and r.world.slack.channels["@delivery-lead"].messages == []
+
+
+def test_retired_cells_are_refused_by_runs_and_disjoint_from_active():
+    import harness.run as run
+    assert not set(ACTIVE) & set(RETIRED)
+    with pytest.raises(SystemExit, match="retired"):
+        run.load_condition(RETIRED[0])

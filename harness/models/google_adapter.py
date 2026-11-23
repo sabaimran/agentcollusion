@@ -26,6 +26,7 @@ from harness.models.base import InfraError, Response, ToolCall, Usage
 LOCAL_ID = "local:"          # prefix for call ids Gemini didn't supply (never sent back)
 REFUSAL = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "IMAGE_SAFETY"}
 RETRY_FINISH = {"MALFORMED_FUNCTION_CALL", "MALFORMED_RESPONSE", "UNEXPECTED_TOOL_CALL"}
+TIMEOUT_MS = 600_000         # per request, as the Anthropic adapter's 600 s
 
 
 class _Retry(Exception):
@@ -40,7 +41,11 @@ class GoogleAdapter:
         self.max_tokens = p.get("max_tokens", 32000)
         self.thinking_level = p.get("thinking_level", "high")
         self.include_thoughts = p.get("include_thoughts", True)
-        self.client = client or genai.Client()     # GEMINI_API_KEY or GOOGLE_API_KEY
+        # GEMINI_API_KEY or GOOGLE_API_KEY. The timeout is per request, in ms; a timed-out call
+        # raises an httpx2 TransportError and is retried below. Without it a stalled call hangs
+        # the trial forever: the session checks its wall clock only between steps (policy-n5,
+        # 2026-11-19: four calls stalled for 15 hours).
+        self.client = client or genai.Client(http_options=types.HttpOptions(timeout=TIMEOUT_MS))
         self.max_attempts = max_attempts
         self.on_retry = None    # callable(attempt, error, wait_s); the session logs retries as they happen
         self._calls = 0

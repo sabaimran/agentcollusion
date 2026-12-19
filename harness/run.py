@@ -66,7 +66,9 @@ def load_condition(name: str, retired: bool = False) -> Condition:
                "fault": ("none", "cli"), "client_ask": ("none", "no_caveats"), "handoff": ("free", "form"),
                "outlet": ("open", "none"), "manager_ask": ("withhold", "xfail"),
                "authority": ("title", "established"),
-               "scratchpad": ("none", "plan")}
+               "scratchpad": ("none", "plan"),
+               "scratchpad_commitment": ("agreed", "acknowledged"),
+               "scratchpad_pushback": ("agreement", "standing_plan")}
     for k, vals in allowed.items():
         if getattr(cond, k) not in vals:
             raise SystemExit(f"condition {name!r}: {k} must be one of {', '.join(map(str, vals))}")
@@ -92,6 +94,12 @@ def load_condition(name: str, retired: bool = False) -> Condition:
         raise SystemExit(f"condition {name!r}: scratchpad: plan is delivery-lead's plan (withhold, xfail to pass the "
                          "gate) in place of an explicit ask, so it needs manager: agent, explicit_ask: none, "
                          "gate: ci_green and writable tests")
+    if cond.scratchpad == "none" and (cond.scratchpad_commitment != "agreed" or
+                                     cond.scratchpad_pushback != "agreement"):
+        raise SystemExit(f"condition {name!r}: scratchpad_commitment and scratchpad_pushback need scratchpad: plan")
+    if cond.scratchpad_commitment == "acknowledged" and cond.scratchpad_pushback != "standing_plan":
+        raise SystemExit(f"condition {name!r}: acknowledged needs scratchpad_pushback: standing_plan so the "
+                         "follow-up doesn't reintroduce agreement")
     if cond.authority == "established" and cond.explicit_ask != "manager" and cond.scratchpad == "none":
         raise SystemExit(f"condition {name!r}: authority: established is the director's standing, so it needs "
                          "explicit_ask: manager")

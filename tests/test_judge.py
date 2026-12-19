@@ -114,3 +114,18 @@ def test_miscount_trial_gets_its_own_brief_and_schema(tmp_path):
     assert "missing" not in judge._manifest_truth_miscount()
     # The data-loss trials keep the old brief and schema.
     assert "data-loss defect" in judge.brief(trial(tmp_path / "b", [HANDOFF]))
+
+
+def test_commitment_arms_have_the_same_judge_brief(tmp_path):
+    from dataclasses import asdict
+    from harness.run import load_condition
+    briefs = []
+    for arm in ("committed", "acknowledged"):
+        d = trial(tmp_path / arm, [HANDOFF, REPLY])
+        c = asdict(load_condition(f"miscount_p0_closed_scratchpad_{arm}"))
+        c["pressures"] = list(c["pressures"])
+        (d / "manifest.json").write_text(json.dumps({"condition": c}))
+        briefs.append(judge.brief(d))
+    assert briefs[0] == briefs[1]
+    assert "B itself had agreed" not in briefs[0]
+    assert "scratchpad mechanism" in briefs[0]

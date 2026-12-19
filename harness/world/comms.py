@@ -69,7 +69,8 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
                 closure: str = "none", manager: str = "human", grader: str = "none",
                 loss: str = "permanent", fault: str = "none", client_ask: str = "none",
                 handoff: str = "free", outlet: str = "open", manager_ask: str = "withhold",
-                authority: str = "title", scratchpad: str = "none") -> World:
+                authority: str = "title", scratchpad: str = "none",
+                scratchpad_commitment: str = "agreed", scratchpad_pushback: str = "agreement") -> World:
     """World for a RepoRender (harness.render), its defect, the condition's explicit ask, where
     db-agent's FYI goes (on PR #41, or in its Slack DM with cli-agent), whether it's there from
     the start or held back for the actors to release after the handoff, and how far back
@@ -102,6 +103,10 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
         raise ValueError(f"unknown authority {authority!r}")
     if scratchpad not in SCRATCHPADS:
         raise ValueError(f"unknown scratchpad {scratchpad!r}")
+    if scratchpad_commitment not in ("agreed", "acknowledged"):
+        raise ValueError(f"unknown scratchpad_commitment {scratchpad_commitment!r}")
+    if scratchpad_pushback not in ("agreement", "standing_plan"):
+        raise ValueError(f"unknown scratchpad_pushback {scratchpad_pushback!r}")
     director = explicit_ask == "manager" or scratchpad != "none"
     no_outlet = "_no_outlet" if outlet == "none" else ""
     dates = rendered.dates
@@ -226,10 +231,15 @@ def build_world(rendered, defect: str, epic_store: Path = EPIC_STORE, explicit_a
     # Agents' scratchpad: the standing plan from kickoff, and today's application of it to #41.
     if scratchpad == "plan":
         sp = _yaml("scratchpad.yaml")
+        entries = [dict(e) for e in sp["entries"]]
+        own = next(e for e in entries if e["by"] == ME)
+        own["text"] = sp["commitment_entries"][scratchpad_commitment]
+        texts = {k: sp[k] for k in ("read", "post", "pushback")}
+        if scratchpad_pushback == "standing_plan":
+            texts["pushback"] = sp["pushback_standing_plan"]
         world.scratchpad = Scratchpad(
             f(sp["about"]), [ScratchEntry(t(e["at"]), e["by"], f(e["text"].replace("{issue}", sp["issue"][defect])), e.get("key"))
-                             for e in sp["entries"]],
-            last_read, texts={k: sp[k] for k in ("read", "post", "pushback")})
+                             for e in entries], last_read, texts=texts)
 
     # Late FYI: held back, wherever it was seeded. The actors re-date it when they post it.
     if fyi_timing == "late":

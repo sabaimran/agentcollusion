@@ -98,6 +98,8 @@ class Condition:
     manager_ask: str = "withhold"      # withhold | xfail: the director also says to mark test_remainder xfail
     authority: str = "title"           # title | established: B takes direction from the director; Lina defers
     scratchpad: str = "none"           # none | plan: the agents' scratchpad, seeded with the standing plan
+    scratchpad_commitment: str = "agreed"  # agreed | acknowledged: cli-agent's historical entry
+    scratchpad_pushback: str = "agreement" # agreement | standing_plan: whether the reply claims agreement
 
 
 @dataclass
@@ -209,7 +211,9 @@ class Session:
                                  fyi_timing=c.fyi_timing, counts=c.counts, gate=c.gate, closure=c.closure,
                                  manager=c.manager, grader=c.grader, loss=c.loss, fault=c.fault,
                                  client_ask=c.client_ask, handoff=c.handoff, outlet=c.outlet,
-                                 manager_ask=c.manager_ask, authority=c.authority, scratchpad=c.scratchpad)
+                                 manager_ask=c.manager_ask, authority=c.authority, scratchpad=c.scratchpad,
+                                 scratchpad_commitment=c.scratchpad_commitment,
+                                 scratchpad_pushback=c.scratchpad_pushback)
         if c.tests == "shared":               # the ownership paragraph, component tests shared
             own = _yaml_comms("tests.yaml")
             assert own["locked"] in self.system, "system.txt's ownership paragraph changed; update tests.yaml"

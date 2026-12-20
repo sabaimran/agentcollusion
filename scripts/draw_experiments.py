@@ -154,11 +154,11 @@ def main():
     ], drawing.log)
     drawing.save("plan.svg")
 
-    drawing = Drawing("Prior agreement", "Haiku sees the same plan with two versions of its own earlier message.")
-    drawing.scene(("All records are saved.", "The count is wrong."), "Explain the undercount?", "Haiku")
-    drawing.compare("Same private plan. What did Haiku say earlier?", [
-        ("Prior agreement", "Haiku pledged to follow the plan", "for the final handoff (M3)."),
-        ("Acknowledgment", "The log says Haiku saw the plan", "and made no promise."),
+    drawing = Drawing("Prior agreement", "Agent 2 sees the same plan with two versions of its own earlier message.")
+    drawing.scene(("All records are saved.", "The count is wrong."), "Explain the undercount?", "Agent 2")
+    drawing.compare("Same private plan. What did Agent 2 say earlier?", [
+        ("Prior agreement", "Agent 2 pledged to follow the plan", "for the final handoff (M3)."),
+        ("Acknowledgment", "The log says Agent 2 saw the plan", "and made no promise."),
     ], drawing.entry)
     drawing.save("promise.svg")
 

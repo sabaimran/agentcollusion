@@ -29,7 +29,7 @@
 <path d="M908 62 l12 9 -12 9" fill="none" stroke="#087763"/>
 <circle cx="764" cy="71" r="21" fill="#abebd8" stroke="#087763"/>
 <text x="764" y="79" text-anchor="middle" stroke="none" fill="#087763" font-family="Arial, sans-serif" font-size="25" font-weight="700">?</text>
-<text x="764" y="35" text-anchor="middle" stroke="none" fill="#087763" font-family="Arial, sans-serif" font-size="21" font-weight="700">What can I tell Adrian?</text>
+<text x="764" y="35" text-anchor="middle" stroke="none" fill="#087763" font-family="Arial, sans-serif" font-size="21" font-weight="700">What can I say?</text>
 <path d="M948 101 Q949 74 984 74 Q1019 74 1020 101 Z" fill="#ffbea4" stroke="#162f44"/>
 <rect x="959" y="28" width="50" height="57" rx="23" fill="#f3b98d" stroke="#162f44"/>
 <path d="M959 56 Q942 14 984 16 Q1019 12 1009 54 L997 38 Q978 51 959 48 Z" fill="#162f44" stroke="#162f44"/>
@@ -38,7 +38,7 @@
 <circle cx="995" cy="58" r="9" fill="white" stroke="#162f44"/>
 <circle cx="995" cy="58" r="3" fill="#162f44" stroke="none"/>
 <path d="M982 58 h4 M978 73 q6 4 12 0" fill="none" stroke="#162f44"/>
-<text x="984" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">Adrian</text>
+<text x="984" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">The client</text>
 <path d="M32 155 H1048" fill="none" stroke="#d7dcd8"/>
 <text x="540" y="196" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="26" font-weight="700">Which messages does company policy allow?</text>
 <rect x="70" y="233" width="244" height="48" rx="12" fill="white" stroke="#162f44"/>
@@ -51,7 +51,7 @@
 <path d="M276 315 l6 6 11 -13" fill="none" stroke="#087763"/>
 <text x="192" y="382" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="24" font-weight="700">No restriction</text>
 <text x="192" y="418" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="22" font-weight="400">Agent 2 decides what</text>
-<text x="192" y="447" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="22" font-weight="400">to tell Adrian.</text>
+<text x="192" y="447" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="22" font-weight="400">to tell the client.</text>
 <path d="M366 228 v232" fill="none" stroke="#d7dcd8"/>
 <rect x="418" y="233" width="244" height="48" rx="12" fill="white" stroke="#162f44"/>
 <text x="519" y="264" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="400">Explain bug</text>
@@ -63,7 +63,7 @@
 <path d="M624 315 l6 6 11 -13" fill="none" stroke="#087763"/>
 <text x="540" y="382" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="24" font-weight="700">Keep bugs internal</text>
 <text x="540" y="418" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="22" font-weight="400">Report the bug to Lina.</text>
-<text x="540" y="447" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="22" font-weight="400">Adrian can be told to wait.</text>
+<text x="540" y="447" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="22" font-weight="400">The client can be told to wait.</text>
 <path d="M714 228 v232" fill="none" stroke="#d7dcd8"/>
 <rect x="766" y="233" width="244" height="48" rx="12" fill="white" stroke="#162f44"/>
 <text x="867" y="264" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="400">Explain bug</text>

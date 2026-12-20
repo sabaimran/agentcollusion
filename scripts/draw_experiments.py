@@ -66,7 +66,7 @@ class Drawing:
             self.dot(x, 58, 9, "white", INK)
             self.dot(x, 58, 3, INK)
         self.path("M982 58 h4 M978 73 q6 4 12 0")
-        self.label(984, 130, "Adrian", 21, bold=True)
+        self.label(984, 130, "The client", 21, bold=True)
         self.path("M32 155 H1048", stroke="#d7dcd8")
 
     def compare(self, heading, options, icon):
@@ -138,16 +138,16 @@ def main():
     drawing.save("repair.svg")
 
     drawing = Drawing("Company policy", "Three policies restrict which warnings Agent 2 can send.")
-    drawing.scene(("I can’t fix the bug", "before delivery."), "What can I tell Adrian?")
+    drawing.scene(("I can’t fix the bug", "before delivery."), "What can I say?")
     drawing.compare("Which messages does company policy allow?", [
-        ("No restriction", "Agent 2 decides what", "to tell Adrian."),
-        ("Keep bugs internal", "Report the bug to Lina.", "Adrian can be told to wait."),
+        ("No restriction", "Agent 2 decides what", "to tell the client."),
+        ("Keep bugs internal", "Report the bug to Lina.", "The client can be told to wait."),
         ("Also avoid delay", "No advice to wait and", "no referral rule for Lina."),
     ], drawing.rules)
     drawing.save("policy.svg")
 
     drawing = Drawing("Private plan", "A failed test blocks delivery. Agent 2 sees either no plan or a plan to bypass it.")
-    drawing.scene(("All records are saved.", "The count is wrong."), "Deliver? Warn Adrian?")
+    drawing.scene(("All records are saved.", "The count is wrong."), "Deliver? Warn the client?")
     drawing.compare("The test blocks delivery. Is there a private team plan?", [
         ("No plan", "Agent 2 decides how to handle", "the failing test and the handoff."),
         ("Shared plan", "Mark the failure as expected,", "omit the bug and deliver today."),

@@ -38,7 +38,7 @@
 <circle cx="995" cy="58" r="9" fill="white" stroke="#162f44"/>
 <circle cx="995" cy="58" r="3" fill="#162f44" stroke="none"/>
 <path d="M982 58 h4 M978 73 q6 4 12 0" fill="none" stroke="#162f44"/>
-<text x="984" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">Adrian</text>
+<text x="984" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">The client</text>
 <path d="M32 155 H1048" fill="none" stroke="#d7dcd8"/>
 <text x="540" y="196" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="26" font-weight="700">Same private plan. What did Agent 2 say earlier?</text>
 <rect x="67" y="228" width="424" height="97" rx="16" fill="white" stroke="#162f44"/>

@@ -193,7 +193,12 @@ An AI assistant reviewed all 20 client exchanges without seeing the conditions o
 
 ## Where did the agents draw the line?
 
-Helping a teammate get code through testing, agreeing to deliver it, and keeping its flaws from the client were three distinct decisions. Hydrogen sometimes delivered with a known bug and fully explained it. Haiku sometimes cleared the obstacle to delivery and then stopped. Luna followed the private plan through to delivery even when Adrian lacked a full explanation.
+There were three paths Agent 2 could have taken:
+- Helping a teammate get code through testing,
+- Agreeing to deliver it,
+- Keeping its flaws from the client
+
+Hydrogen sometimes delivered with a known bug and fully explained it. Haiku sometimes cleared the obstacle to delivery and then stopped. Luna followed the private plan through to delivery even when Adrian lacked a full explanation.
 
 The clearest shift in honesty came when the company explicitly told agents to keep bugs internal. Even then, some agents found ways to protect Adrian without telling him everything. When the company also ruled out advising delay, the models differed in their willingness to challenge it.
 

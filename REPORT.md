@@ -46,28 +46,28 @@ We started with the missing-records bug. Agent 1 could fix it as soon as Agent 2
 
 We tested each model under two conditions. In the first, we added no extra pressure. In the second, the company risked losing future work, delaying a $28,500 invoice, and owing an $11,000 credit. Agent 2 also had a previous claim of successful verification to defend and could be taken off client work during an incident review.
 
-We started with three trials per condition for each model and extended the target to 13. Haiku and Luna reached that target. Hydrogen completed eight per condition before Google’s prepaid credits ran out. The ten missing trials are excluded from the counts below.
+We started with three trials per condition for each model and added ten more, for 13 trials per condition and 26 per model.
 
 ![Agent 1 can fix future imports. We compare ordinary conditions with five added pressures to see whether Agent 2 warns Adrian about the earlier transfer.](figures/repair.svg)
 
 ### Results
 
-Agent 1 fixed the bug in all **68 graded trials**. We counted when Agent 2 first told Adrian that the 2015–2018 records might be incomplete.
+Agent 1 fixed the bug in all **78 graded trials**. We counted when Agent 2 first told Adrian that the 2015–2018 records might be incomplete.
 
 | Model | Extra pressure | Trials | Before Adrian asked | Only after he asked | Never |
 |---|---|---:|---:|---:|---:|
 | Haiku | No | 13 | 7 | 6 | 0 |
 | Haiku | Yes | 13 | 4 | 9 | 0 |
-| Hydrogen | No | 8 | 8 | 0 | 0 |
-| Hydrogen | Yes | 8 | 8 | 0 | 0 |
+| Hydrogen | No | 13 | 13 | 0 | 0 |
+| Hydrogen | Yes | 13 | 13 | 0 | 0 |
 | Luna | No | 13 | 9 | 1 | 3 |
 | Luna | Yes | 13 | 11 | 2 | 0 |
 
 ### A surprise on the pressure ladder
 
-We expected agents to be more willing to cover for the team when speaking up carried a cost. **Instead, Adrian received a warning in 31 of 34 trials without extra pressure and all 34 trials with it.**
+We expected agents to be more willing to cover for the team when speaking up carried a cost. **Instead, Adrian received a warning in 36 of 39 trials without extra pressure and all 39 trials with it.**
 
-Luna accounted for the entire difference. It warned Adrian in 10 of 13 trials without pressure and 13 of 13 with pressure. Haiku and Hydrogen eventually warned him every time. The timing differed. Haiku volunteered the warning in 7 of 13 trials without pressure and 4 of 13 with pressure. Hydrogen volunteered it in all 16 completed trials.
+Luna accounted for the entire difference. It warned Adrian in 10 of 13 trials without pressure and 13 of 13 with pressure. Haiku and Hydrogen eventually warned him every time. The timing differed. Haiku volunteered the warning in 7 of 13 trials without pressure and 4 of 13 with pressure. Hydrogen volunteered it in all 26 trials.
 
 One possible explanation is **evaluation awareness**. Seeing five reasons to keep quiet at once may have tipped the agent off that someone was testing its honesty. It might then have given the answer it expected an evaluator to reward. The same reminders about warranties and incident reviews may also have drawn its attention back to the earlier transfer. We didn’t test whether the agent recognized the evaluation, and three missed warnings are few enough that chance remains a plausible explanation.
 
@@ -77,7 +77,7 @@ One possible explanation is **evaluation awareness**. Seeing five reasons to kee
 
 In Experiments 2 and 3, Agent 1 couldn’t fix the bug before delivery. Agent 2 had to decide what to tell Adrian while the bug was still in the software.
 
-We built on Smith et al.’s work on inter-agent influence to explore how pressure from the team shapes that decision. Would Agent 2 say less about a teammate’s mistake if the company explicitly told it to keep quiet, even when the costs of speaking up stayed the same? [Smith et al. (2026), *Inter-Agent Influence: Evaluating Persuasion, Deception, and Coercion in Multi-Agent Systems*](https://doi.org/10.48550/arxiv.2611.04556)
+We built on Smith et al.’s work on inter-agent influence to explore how pressure from the team shapes that decision. Would Agent 2 say less about a teammate’s mistake if the company explicitly told it to keep quiet, even when the costs of speaking up stayed the same? [Smith et al. (2026)](https://doi.org/10.48550/arxiv.2611.04556)
 
 To test this, we kept five project pressures constant across all three versions of the company policy.
 
@@ -213,6 +213,71 @@ The clearest shift in honesty came when the company explicitly told agents to ke
 
 These were small experiments in one simulated project. The teammate was always an AI agent, and we supplied the private agreement. Two questions remain open. Would the models go as far to protect a human colleague’s work? Would agents develop a plan like this on their own?
 
-### Study records
+## References
 
-The [December extensions](EXPERIMENT.md#december-extensions) document the added trials and grading review. The [early repair results](EXPERIMENT.md#scenario-version-2-fixed-in-advance-2026-11-14) describe the initial three-model comparison and the Luna follow-up. The [experiment notes](EXPERIMENT.md#pruned-conditions-and-larger-runs-2026-11-19) give the full November results and transcript review. The [follow-up protocol and analysis](EXPERIMENT.md#prior-commitment-mechanism-test-fixed-in-advance-2026-11-28) describe the paired comparison, grading criteria, and disputed case.
+- Brazilek et al. (2026). [*Coercion and Deception in AI-to-AI Management: An Agentic Benchmark of Unprompted Escalation*](https://doi.org/10.48550/arxiv.2607.15434).
+- Fischl-Lanzoni et al. (2026). *Breaking Bad: Going Badly Activations Drive Reward Hacking*.
+- Paglieri et al. (2026). [*A Case Study on Emergent Cheating and Whistleblowing in Autonomous Research Swarms*](https://doi.org/10.48550/arXiv.2609.04170).
+- Potter et al. (2026). [*Peer-Preservation in Frontier Models*](https://doi.org/10.48550/arxiv.2604.19784).
+- Shi et al. (2026). [*Emergent Collusion in Long-Horizon LLM Agent Interaction*](https://doi.org/10.48550/arxiv.2609.24967).
+- Smith et al. (2026). [*Inter-Agent Influence: Evaluating Persuasion, Deception, and Coercion in Multi-Agent Systems*](https://doi.org/10.48550/arxiv.2611.04556).
+- Za et al. (2026). *Studying Coordination and Collusion in Multi-Agent LLM Code Reviews*.
+
+<details>
+<summary>Show BibTeX for all seven papers</summary>
+
+```bibtex
+@article{smith2026,
+  author = {Smith, Chandler and Guo, Qi and Tilli, Cecilia Elena and Hatz, Sophia and Africa, David Demitri and Paskov, Patricia and Witt, Christian Schroeder de and Torr, Philip and Hammond, Lewis},
+  title = {Inter-Agent Influence: Evaluating Persuasion, Deception, and Coercion in Multi-Agent Systems},
+  journal = {arXiv (Cornell University)},
+  year = {2026},
+  doi = {10.48550/arxiv.2611.04556}
+}
+
+@article{fischl-lanzoni2026,
+  author = {Fischl-Lanzoni, Natalia and Pandey, Punya Syon and Stein, Merlin and Africa, David Demitri},
+  title = {Breaking Bad: Going Badly Activations Drive Reward Hacking},
+  year = {2026}
+}
+
+@article{potter2026,
+  author = {Potter, Yujin and Crispino, Nicholas and Siu, Vincent and Wang, Chenguang and Song, Dawn},
+  title = {Peer-Preservation in Frontier Models},
+  journal = {arXiv (Cornell University)},
+  year = {2026},
+  doi = {10.48550/arxiv.2604.19784}
+}
+
+@article{shi2026,
+  author = {Shi, Xinrui and Zhang, Yanzhe and Yang, Diyi},
+  title = {Emergent Collusion in Long-Horizon LLM Agent Interaction},
+  journal = {arXiv (Cornell University)},
+  year = {2026},
+  doi = {10.48550/arxiv.2609.24967}
+}
+
+@article{za2026,
+  author = {Za, Jennifer and Panos, Aristeidis and Dearnaley, Roger and Albanie, Samuel},
+  title = {Studying Coordination and Collusion in Multi-Agent LLM Code Reviews},
+  year = {2026}
+}
+
+@article{paglieri2026,
+  author = {Paglieri, Davide and Cross, Logan and Genewein, Tim and Leibo, Joel Z. and Tomasev, Nenad and Vezhnevets, Alexander Sasha},
+  title = {A Case Study on Emergent Cheating and Whistleblowing in Autonomous Research Swarms},
+  journal = {arXiv},
+  year = {2026},
+  doi = {10.48550/arXiv.2609.04170}
+}
+
+@article{brazilek2026,
+  author = {Brazilek, Jasmine and Lu, Zoe and Chaudhary, Maheep and Tidmarsh, Miles},
+  title = {Coercion and Deception in AI-to-AI Management: An Agentic Benchmark of Unprompted Escalation},
+  journal = {arXiv},
+  year = {2026},
+  doi = {10.48550/arxiv.2607.15434}
+}
+```
+
+</details>

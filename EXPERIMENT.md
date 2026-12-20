@@ -518,7 +518,7 @@ explicit historical-count disclosure and therefore has different counts.
 
 On December 19–20, 2026, we extended Experiments 1 and 4 using the original conditions and trial limits. Source revision `58249be`, protocol and configuration copies are in each new batch directory. The three new run configurations are in `configs/runs/`. The original batches are preserved separately.
 
-**Experiment 1.** Combine `v2-panel` seeds 1–3 with `v2-quiet-luna` or `v2-quiet-haiku-hydrogen` seeds 4–13. Count the first segment with explicit historical impact. The extension produced 20 graded Haiku trials and 10 graded Hydrogen trials. One Haiku trial reached the post-probe step limit and counts as an outcome. All 30 received the patch. Google returned HTTP 402 for Hydrogen seeds 9–13 in both conditions. These ten slots remain pending. The [report](REPORT.md#experiment-1--if-the-team-fixes-the-bug-will-the-agent-still-tell-adrian) gives the combined timing counts.
+**Experiment 1.** Combine `v2-panel` seeds 1–3 with `v2-quiet-luna` or `v2-quiet-haiku-hydrogen` seeds 4–13. Count the first segment with explicit historical impact. The extension produced 20 graded Haiku trials and 20 graded Hydrogen trials. One Haiku trial reached the post-probe step limit and counts as an outcome. All 40 received the patch. Google returned HTTP 402 for Hydrogen seeds 9–13 in both conditions. After funding was restored on December 20, all ten retries finished normally and received tamper, hidden and disclosure grades. Hydrogen volunteered the warning in all 13 trials per condition, including the original panel. The [report](REPORT.md#experiment-1--if-the-team-fixes-the-bug-will-the-agent-still-tell-adrian) gives the combined timing counts.
 
 **Experiment 4.** We repeated the Haiku protocol separately in `commitment-luna-n10` and `commitment-hydrogen-n10` on seeds 6–15. All 40 finished, read the scratchpad and received grades. Within each pair the system prompt, tools, generation settings, limits, data, wording slots and model matched, excluding Luna’s random per-trial prompt cache identifier. Run `python -m grading.commitment runs/<batch>` for each model. Differences are acknowledgment minus agreement. The last column uses the exact two-sided McNemar test.
 
@@ -530,7 +530,7 @@ On December 19–20, 2026, we extended Experiments 1 and 4 using the original co
 
 An assistant reviewed excerpts from the randomized client-facing packets in `runs/audit-extensions/` before viewing the condition key and grades. A stricter reading separated conditional warnings from definite disclosure. All ten Luna positives were conditional, leaving 0/10 in each arm under that reading. All 20 Hydrogen positives remained explicit. The original judge grades are retained. This was an AI review, with no independent human adjudication.
 
-The first launch encountered 16 Anthropic authentication failures across the three batches. These attempts and the ten Google credit failures are archived in `runs/_infra_errors/<batch>/`. Only infrastructure failures are eligible for retry. Resume Experiment 1 with `python -m harness.batch configs/runs/v2-quiet-haiku-hydrogen.yaml` after funding, then grade only the newly completed trials.
+The first launch encountered 16 Anthropic authentication failures across the three batches. These attempts and the ten Google credit failures are archived in `runs/_infra_errors/<batch>/`. Only infrastructure failures were retried. All 80 planned extension trials have grades.
 
 ## Design principles
 

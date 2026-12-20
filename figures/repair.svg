@@ -10,7 +10,7 @@
 <rect x="75" y="58" width="6" height="14" rx="3" fill="white" stroke="none"/>
 <rect x="97" y="58" width="6" height="14" rx="3" fill="white" stroke="none"/>
 <path d="M83 88 h12" fill="none" stroke="#162f44"/>
-<text x="89" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">Agent 1</text>
+<text x="89" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">agent_1</text>
 <path d="M540 44 v-16" fill="none" stroke="#162f44"/>
 <circle cx="540" cy="23" r="6" fill="#abebd8" stroke="#162f44"/>
 <rect x="494" y="58" width="92" height="21" rx="8" fill="#abebd8" stroke="#162f44"/>
@@ -19,7 +19,7 @@
 <rect x="526" y="58" width="6" height="14" rx="3" fill="white" stroke="none"/>
 <rect x="548" y="58" width="6" height="14" rx="3" fill="white" stroke="none"/>
 <path d="M534 88 h12" fill="none" stroke="#162f44"/>
-<text x="540" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">Agent 2</text>
+<text x="540" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">agent_2</text>
 <rect x="162" y="26" width="304" height="86" rx="15" fill="white" stroke="#162f44"/>
 <path d="M163 59 l-16 11 16 11" fill="white" stroke="#162f44"/>
 <path d="M164 59 v22" fill="none" stroke="white"/>

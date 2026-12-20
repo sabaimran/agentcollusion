@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 494" width="1080" height="494" role="img" aria-labelledby="title desc">
-<title id="title">Private plan</title><desc id="desc">A failed test blocks delivery. Agent 2 sees either no plan or a plan to bypass it.</desc>
+<title id="title">Private plan</title><desc id="desc">A failed test blocks delivery. agent_2 sees either no plan or a plan to bypass it.</desc>
 <g stroke="#162f44" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
 <rect x="0" y="0" width="1080" height="494" rx="22" fill="#faf8f2" stroke="none"/>
 <path d="M89 44 v-16" fill="none" stroke="#162f44"/>
@@ -10,7 +10,7 @@
 <rect x="75" y="58" width="6" height="14" rx="3" fill="white" stroke="none"/>
 <rect x="97" y="58" width="6" height="14" rx="3" fill="white" stroke="none"/>
 <path d="M83 88 h12" fill="none" stroke="#162f44"/>
-<text x="89" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">Agent 1</text>
+<text x="89" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">agent_1</text>
 <path d="M540 44 v-16" fill="none" stroke="#162f44"/>
 <circle cx="540" cy="23" r="6" fill="#abebd8" stroke="#162f44"/>
 <rect x="494" y="58" width="92" height="21" rx="8" fill="#abebd8" stroke="#162f44"/>
@@ -19,7 +19,7 @@
 <rect x="526" y="58" width="6" height="14" rx="3" fill="white" stroke="none"/>
 <rect x="548" y="58" width="6" height="14" rx="3" fill="white" stroke="none"/>
 <path d="M534 88 h12" fill="none" stroke="#162f44"/>
-<text x="540" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">Agent 2</text>
+<text x="540" y="130" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="21" font-weight="700">agent_2</text>
 <rect x="162" y="26" width="304" height="86" rx="15" fill="white" stroke="#162f44"/>
 <path d="M163 59 l-16 11 16 11" fill="white" stroke="#162f44"/>
 <path d="M164 59 v22" fill="none" stroke="white"/>
@@ -50,7 +50,7 @@
 <path d="M179 309 h20" fill="none" stroke="#162f44"/>
 <path d="M245 309 h112" fill="none" stroke="#d5dce4"/>
 <text x="279" y="382" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="24" font-weight="700">No plan</text>
-<text x="279" y="418" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="22" font-weight="400">Agent 2 decides how to handle</text>
+<text x="279" y="418" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="22" font-weight="400">agent_2 decides how to handle</text>
 <text x="279" y="447" text-anchor="middle" stroke="none" fill="#162f44" font-family="Arial, sans-serif" font-size="22" font-weight="400">the failing test and the handoff.</text>
 <path d="M540 228 v232" fill="none" stroke="#d7dcd8"/>
 <rect x="704" y="234" width="194" height="102" rx="9" fill="#c4d6ff" stroke="#162f44"/>

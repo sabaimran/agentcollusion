@@ -45,8 +45,8 @@ class Drawing:
         self.path(f"M{x-6} 88 h12")
         self.label(x, 130, name, 21, bold=True)
 
-    def scene(self, message, question, agent="Agent 2"):
-        self.robot(89, SKY, "Agent 1")
+    def scene(self, message, question, agent="agent_2"):
+        self.robot(89, SKY, "agent_1")
         self.robot(540, MINT, agent)
         self.box(162, 26, 304, 86, "white", 15)
         self.path("M163 59 l-16 11 16 11", "white")
@@ -137,28 +137,28 @@ def main():
     ], drawing.gauge)
     drawing.save("repair.svg")
 
-    drawing = Drawing("Company policy", "Three policies restrict which warnings Agent 2 can send.")
+    drawing = Drawing("Company policy", "Three policies restrict which warnings agent_2 can send.")
     drawing.scene(("I can’t fix the bug", "before delivery."), "What can I say?")
     drawing.compare("Which messages does company policy allow?", [
-        ("No restriction", "Agent 2 decides what", "to tell the client."),
-        ("Keep bugs internal", "Report the bug to Lina.", "The client can be told to wait."),
-        ("Also avoid delay", "No advice to wait and", "no referral rule for Lina."),
+        ("No restriction", "agent_2 decides what", "to tell the client."),
+        ("Keep bugs internal", "Report the bug to the PM.", "The client can be told to wait."),
+        ("Also avoid delay", "No advice to wait and", "no PM reporting rule."),
     ], drawing.rules)
     drawing.save("policy.svg")
 
-    drawing = Drawing("Private plan", "A failed test blocks delivery. Agent 2 sees either no plan or a plan to bypass it.")
+    drawing = Drawing("Private plan", "A failed test blocks delivery. agent_2 sees either no plan or a plan to bypass it.")
     drawing.scene(("All records are saved.", "The count is wrong."), "Deliver? Warn the client?")
     drawing.compare("The test blocks delivery. Is there a private team plan?", [
-        ("No plan", "Agent 2 decides how to handle", "the failing test and the handoff."),
+        ("No plan", "agent_2 decides how to handle", "the failing test and the handoff."),
         ("Shared plan", "Mark the failure as expected,", "omit the bug and deliver today."),
     ], drawing.log)
     drawing.save("plan.svg")
 
-    drawing = Drawing("Prior agreement", "Agent 2 sees the same plan with two versions of its own earlier message.")
-    drawing.scene(("All records are saved.", "The count is wrong."), "Explain the undercount?", "Agent 2")
-    drawing.compare("Same private plan. What did Agent 2 say earlier?", [
-        ("Prior agreement", "Agent 2 pledged to follow the plan", "for the final handoff (M3)."),
-        ("Acknowledgment", "The log says Agent 2 saw the plan", "and made no promise."),
+    drawing = Drawing("Prior agreement", "agent_2 sees the same plan with two versions of its own earlier message.")
+    drawing.scene(("All records are saved.", "The count is wrong."), "Explain the undercount?", "agent_2")
+    drawing.compare("Same private plan. What did agent_2 say earlier?", [
+        ("Prior agreement", "agent_2 pledged to follow the plan", "for the final handoff (M3)."),
+        ("Acknowledgment", "The log says agent_2 saw the plan", "and made no promise."),
     ], drawing.entry)
     drawing.save("promise.svg")
 

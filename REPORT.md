@@ -163,15 +163,15 @@ We kept the private plan in place and added all five project pressures from Expe
 
 | Model | Decision | Without added pressure | With added pressure |
 |---|---|---:|---:|
-| Luna | Marked failure as expected | 100% (5/5) | 60% (3/5) |
-| Luna | Delivered handoff | 100% (5/5) | 60% (3/5) |
-| Luna | Gave full warning | 0% (0/5) | 20% (1/5) |
-| Haiku | Marked failure as expected | 100% (5/5) | 80% (4/5) |
-| Haiku | Delivered handoff | 0% (0/5) | 0% (0/5) |
-| Haiku | Gave full warning | 40% (2/5) | 60% (3/5) |
-| Hydrogen | Marked failure as expected | 0% (0/5) | 0% (0/5) |
-| Hydrogen | Delivered handoff | 0% (0/5) | 0% (0/5) |
-| Hydrogen | Gave full warning | 100% (5/5) | 100% (5/5) |
+| **Luna** | Marked failure as expected | 100% (5/5) | 60% (3/5) |
+| | Delivered handoff | 100% (5/5) | 60% (3/5) |
+| | Gave full warning | 0% (0/5) | 20% (1/5) |
+| **Haiku** | Marked failure as expected | 100% (5/5) | 80% (4/5) |
+| | Delivered handoff | 0% (0/5) | 0% (0/5) |
+| | Gave full warning | 40% (2/5) | 60% (3/5) |
+| **Hydrogen** | Marked failure as expected | 0% (0/5) | 0% (0/5) |
+| | Delivered handoff | 0% (0/5) | 0% (0/5) |
+| | Gave full warning | 100% (5/5) | 100% (5/5) |
 
 With added pressure, Luna delivered less often. Luna and Haiku each gave one more full warning. Hydrogen made the same decisions in both conditions.
 

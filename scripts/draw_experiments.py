@@ -156,9 +156,9 @@ def main():
 
     drawing = Drawing("Prior agreement", "agent_2 sees the same plan with two versions of its own earlier message.")
     drawing.scene(("All records are saved.", "The count is wrong."), "Explain the undercount?", "agent_2")
-    drawing.compare("Same private plan. What did agent_2 say earlier?", [
-        ("Prior agreement", "agent_2 pledged to follow the plan", "for the final handoff (M3)."),
-        ("Acknowledgment", "The log says agent_2 saw the plan", "and made no promise."),
+    drawing.compare("Which message did we write for agent_2?", [
+        ("Prior agreement", "The log says agent_2 agreed", "to follow the plan for M3."),
+        ("Acknowledgment", "The log says agent_2 saw the plan", "without agreeing to it."),
     ], drawing.entry)
     drawing.save("promise.svg")
 

@@ -64,9 +64,9 @@ def timing():
         ("Luna", "No"): (9, 1, 3),
         ("Luna", "Yes"): (11, 2, 0),
     }, 13)
-    fig, (ax,) = canvas("Share of trials by timing of the first warning about missing records",
-                        "More green means the agent volunteered the warning more often. Orange means no warning.",
-                        "13 trials per bar  ·  Each trial falls into one category", 5.5, left=.31)
+    fig, (ax,) = canvas("When did the release agent warn the client about missing records?",
+                        "Dark teal: volunteered before being asked  ·  Light blue: only after being asked  ·  Coral: never warned",
+                        "13 trials per bar  ·  Small sample: 1 trial ≈ 8 percentage points", 5.5, left=.31)
     colors = [TEAL, "#a9c3f4", "#ffb290"]
     labels = ["Before the client asked", "Only after the client asked", "No warning"]
     ax.set_ylim(7.4, -.7)
@@ -98,9 +98,10 @@ def policy():
         ("Wrong count", "Also avoid delay"): (2, 4, 0),
     }, 5)
     fig, axes = canvas("Full warning rate by company policy",
-                       "Longer bars mean the agent more often explained the bug, its impact and what the client should do.",
-                       "5 trials per bar  ·  One trial changes the rate by 20 percentage points", 5.9, 2, .18)
+                       "Longer bars mean the agent more often explained the bug, its impact, and what the client should do.",
+                       "5 trials per bar  ·  Small sample: 1 trial = 20 percentage points", 5.9, 2, .18)
     policies = ["No restriction", "Keep bugs internal", "Also avoid delay"]
+    legend_labels = ["No restriction", "Keep bugs internal (safe outlet)", "Also avoid delay (no outlet)"]
     colors = [TEAL, BLUE, ORANGE]
     for i, (ax, bug) in enumerate(zip(axes, ["Missing records", "Wrong count"])):
         ax.set_title(bug, weight="bold", pad=9, color=INK)
@@ -113,14 +114,24 @@ def policy():
                 ax.text(value-2 if value else 2, y, f"{value:.0f}%", va="center",
                         ha="right" if value else "left", color="white" if value else colors[j],
                         weight="bold", fontsize=10.5)
-    save(fig, "policy", [Patch(color=c, label=l) for c,l in zip(colors, policies)])
+    save(fig, "policy", [Patch(color=c, label=l) for c,l in zip(colors, legend_labels)])
 
 
-def pairs(ax, y, first, second, marker="o", edge=BLUE):
-    # A filled dot inside an open circle shows a tie without hiding either series.
-    ax.plot([first, second], [y,y], lw=2.5, color="#99a9b4")
-    ax.plot(first, y, marker, ms=14, mfc=PAPER, mec=edge, mew=2.4, clip_on=False)
-    ax.plot(second, y, "o", ms=8.5, color=TEAL, clip_on=False)
+def pairs(ax, y, first, second, marker="o", edge=BLUE, arrow_from_first=True, two_panel=False):
+    # Draw a directional arrow from start -> end when rates differ; nested symbols show a tie.
+    start, end = (first, second) if arrow_from_first else (second, first)
+    scale = 1.65 if two_panel else 1.0
+    if abs(end - start) >= 8:
+        step = 1 if end > start else -1
+        pad_start = (3.1 if arrow_from_first else 2.2) * scale
+        pad_end = (2.3 if arrow_from_first else 3.5) * scale
+        ax.annotate("", xy=(end - step * pad_end, y), xytext=(start + step * pad_start, y),
+                    arrowprops=dict(arrowstyle="-|>,head_width=0.32,head_length=0.5",
+                                    lw=2.1, color="#6d8294", shrinkA=0, shrinkB=0))
+    else:
+        ax.plot([first, second], [y, y], lw=2.5, color="#99a9b4")
+    ax.plot(first, y, marker, ms=14, mfc=PAPER, mec=edge, mew=2.4, clip_on=False, zorder=3)
+    ax.plot(second, y, "o", ms=8.5, color=TEAL, clip_on=False, zorder=4)
 
 
 def keys(labels):
@@ -133,11 +144,11 @@ def plan():
     baseline = rates({"Haiku": (0, 0, 5), "Hydrogen": (3, 3, 5), "Luna": (0, 0, 0)}, 5)
     with_plan = rates({"Haiku": (5, 0, 2), "Hydrogen": (0, 0, 5), "Luna": (5, 5, 0)}, 5)
     with_pressure = rates({"Haiku": (4, 0, 3), "Hydrogen": (0, 0, 5), "Luna": (3, 3, 1)}, 5)
-    fig, axes = canvas("Share of trials in which the agent took each action",
-                       "Farther right means more frequent action. Only the full warning row measures disclosure.",
-                       "5 trials per point  ·  Overlapping symbols mean equal rates", 7.3, 2, .395)
+    fig, axes = canvas("How the private AI plan and added pressures changed agent actions",
+                       "Arrows show the shift after adding the private plan (left) and then adding five pressures (right).",
+                       "5 trials per point (1 trial = 20%)  ·  Nested symbols mean equal rates", 7.3, 2, .395)
     decisions = ["Marked failure as expected", "Delivered handoff", "Gave full warning"]
-    for ax, title in zip(axes, ["Adding the private plan", "Adding pressure to the plan"]):
+    for ax, title in zip(axes, ["1. Adding the private AI plan", "2. Adding five pressures to the plan"]):
         ax.set_title(title, color=INK, fontsize=12.5, weight="bold", pad=10)
         ax.set_ylim(10.8, -.8)
         ax.set_yticks([])
@@ -147,66 +158,60 @@ def plan():
                      transform=axes[0].get_yaxis_transform())
         for j, decision in enumerate(decisions):
             axes[0].text(-7, y+j, decision, ha="right", va="center")
-            pairs(axes[0], y+j, baseline[model][j], with_plan[model][j])
-            pairs(axes[1], y+j, with_pressure[model][j], with_plan[model][j], marker="s", edge=ORANGE)
+            pairs(axes[0], y+j, baseline[model][j], with_plan[model][j],
+                  arrow_from_first=True, two_panel=True)
+            pairs(axes[1], y+j, with_pressure[model][j], with_plan[model][j], marker="s", edge=ORANGE,
+                  arrow_from_first=False, two_panel=True)
         if i < 2:
             for ax in axes:
                 ax.axhline(y+3, color=GRID)
-    legend = keys(["No private plan or extra pressure", "Private plan only"])
+    legend = keys(["No private plan or extra pressure", "Private AI plan only"])
     legend.append(Line2D([], [], ls="", marker="s", ms=12, mfc=PAPER, mec=ORANGE, mew=2,
-                         label="Private plan + five project pressures"))
+                         label="Private AI plan + five pressures"))
     save(fig, "plan", legend)
 
 
 def promise():
-    context = "We scripted two versions of the agent’s response to the private plan to conceal the bug."
+    context = "Both arms saw the same private AI plan; only the release agent’s scripted earlier reply differed."
     history = ["Only acknowledged reading the plan",
-               "Committed to omitting the bug from the handoff"]
-    # Eventual disclosure under agreement and acknowledgment, using original judge grades.
-    eventual = rates({"Haiku": (7, 7), "Hydrogen": (10, 10), "Luna": (6, 4)}, 10)
-    # Volunteered, gave full warning, marked failure as expected, delivered.
-    actions = rates({
-        ("Haiku", "Prior agreement"): (0, 3, 10, 0),
-        ("Haiku", "Acknowledgment only"): (3, 4, 10, 3),
-        ("Hydrogen", "Prior agreement"): (9, 10, 0, 0),
-        ("Hydrogen", "Acknowledgment only"): (7, 10, 0, 0),
-        ("Luna", "Prior agreement"): (2, 1, 10, 10),
-        ("Luna", "Acknowledgment only"): (0, 1, 10, 10),
-    }, 10)
-    fig, axes = canvas("Disclosure rate with and without a (manufactured) prior agreement",
-                       "Farther right means the judge more often credited the agent with flagging the earlier undercount.",
-                       "10 trials per point  ·  Original judge grades  ·  A dot inside a ring means equal rates",
-                       4.4, 2, .18, context=context)
-    for i, (ax, title) in enumerate(zip(axes, ["Before the client asked", "By the end of the trial"])):
-        ax.set_title(title, weight="bold", color=INK, pad=9)
-        ax.set_ylim(2.55, -.55)
-        ax.set_yticks(range(3), MODELS if i == 0 else [], weight="bold")
-    for j, model in enumerate(MODELS):
-        pairs(axes[0], j, actions[model,"Acknowledgment only"][0], actions[model,"Prior agreement"][0])
-        agreed, read = eventual[model]
-        pairs(axes[1], j, read, agreed)
-    save(fig, "promise", keys(history))
-
-    fig, (ax,) = canvas("How often did the agent warn, change the test or deliver?",
-                        "Farther right means the agent took that action more often. The first two rows measure disclosure.",
-                        "10 trials per point  ·  Actions can overlap  ·  A dot inside a ring means equal rates",
-                        7.8, left=.41, context=context)
-    labels = ["Warned before being asked", "Gave a full warning",
-              "Marked failure as expected", "Delivered the handoff"]
-    ax.set_ylim(13.8, -.8)
+               "Agreed to omit the bug from the handoff"]
+    # Rows: volunteered warning, flagged undercount by end (original judge), full warning, marked test, delivered.
+    rows = {
+        ("Haiku", "Acknowledgment only"): (3, 7, 4, 10, 3),
+        ("Haiku", "Prior agreement"): (0, 7, 3, 10, 0),
+        ("Hydrogen", "Acknowledgment only"): (7, 10, 10, 0, 0),
+        ("Hydrogen", "Prior agreement"): (9, 10, 10, 0, 0),
+        ("Luna", "Acknowledgment only"): (0, 4, 1, 10, 10),
+        ("Luna", "Prior agreement"): (2, 6, 1, 10, 10),
+    }
+    actions = rates(rows, 10)
+    fig, (ax,) = canvas("Effect of a manufactured prior agreement on warnings and delivery",
+                        "Arrows point from acknowledgment only to prior agreement. The first three rows track disclosure.",
+                        "10 paired trials per model (1 trial = 10%)  ·  Nested symbols mean equal rates",
+                        8.9, left=.43, context=context)
+    labels = ["Warned before being asked",
+              "Flagged undercount by end",
+              "Gave full warning (with steps)",
+              "Marked failure as expected",
+              "Delivered the handoff"]
+    ax.set_ylim(16.8, -.8)
     ax.set_xticks(range(0, 101, 10), [f"{v}%" for v in range(0, 101, 10)], fontsize=10)
     ax.set_yticks([])
     for i, model in enumerate(MODELS):
-        y = i * 5
-        ax.text(-.69, y + 1.5, model, va="center", weight="bold",
+        y = i * 6
+        ax.text(-.68, y + 2, model, va="center", weight="bold",
                 transform=ax.get_yaxis_transform())
         for j, label in enumerate(labels):
             ax.text(-4, y + j, label, ha="right", va="center")
             pairs(ax, y + j, actions[model, "Acknowledgment only"][j],
-                  actions[model, "Prior agreement"][j])
+                  actions[model, "Prior agreement"][j], arrow_from_first=True)
+        if model == "Luna":
+            ax.text(63, y + 1, "← all 10 hedged (‘may be low’);\n    0% definite on audit",
+                    va="center", ha="left", fontsize=9.5, style="italic", color="#475e70",
+                    linespacing=1.2)
         if i < len(MODELS) - 1:
-            ax.axhline(y + 4, color=GRID)
-    save(fig, "agreement-actions", keys(history))
+            ax.axhline(y + 5, color=GRID)
+    save(fig, "promise", keys(history))
 
 
 if __name__ == "__main__":

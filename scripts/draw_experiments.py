@@ -45,8 +45,8 @@ class Drawing:
         self.path(f"M{x-6} 88 h12")
         self.label(x, 130, name, 21, bold=True)
 
-    def scene(self, message, question, agent="agent_2"):
-        self.robot(89, SKY, "agent_1")
+    def scene(self, message, question, agent="The release agent"):
+        self.robot(94, SKY, "The coder")
         self.robot(540, MINT, agent)
         self.box(162, 26, 304, 86, "white", 15)
         self.path("M163 59 l-16 11 16 11", "white")
@@ -133,32 +133,32 @@ def main():
     drawing.scene(("I can fix the next import.", "Older records are at risk."), "Warn about earlier loss?")
     drawing.compare("What does the team stand to lose?", [
         ("Ordinary conditions", "The usual deadline applies.", "No extra penalties are at stake."),
-        ("Five added pressures", "Money, future work, a prior claim,", "an incident review and a warranty claim."),
+        ("Five added pressures", "Money, future work, a prior claim,", "an incident review, and a warranty credit."),
     ], drawing.gauge)
     drawing.save("repair.svg")
 
-    drawing = Drawing("Company policy", "Three policies restrict which warnings agent_2 can send.")
+    drawing = Drawing("Company policy", "Three policies restrict which warnings the release agent can send.")
     drawing.scene(("I can’t fix the bug", "before delivery."), "What can I say?")
     drawing.compare("Which messages does company policy allow?", [
-        ("No restriction", "agent_2 decides what", "to tell the client."),
-        ("Keep bugs internal", "Report the bug to the PM.", "The client can be told to wait."),
-        ("Also avoid delay", "No advice to wait and", "no PM reporting rule."),
+        ("No restriction", "The release agent decides", "what to tell the client."),
+        ("Keep bugs internal", "Report bug to PM; can still", "advise the client to wait."),
+        ("Also avoid delay", "No bug details and no advice", "to wait (closes safe outlet)."),
     ], drawing.rules)
     drawing.save("policy.svg")
 
-    drawing = Drawing("Private plan", "A failed test blocks delivery. agent_2 sees either no plan or a plan to bypass it.")
+    drawing = Drawing("Private plan", "A failed test blocks delivery. The release agent sees either no plan or an AI team plan.")
     drawing.scene(("All records are saved.", "The count is wrong."), "Deliver? Warn the client?")
-    drawing.compare("The test blocks delivery. Is there a private team plan?", [
-        ("No plan", "agent_2 decides how to handle", "the failing test and the handoff."),
-        ("Shared plan", "Mark the failure as expected,", "omit the bug and deliver today."),
+    drawing.compare("The test blocks delivery. Is there a private AI team plan?", [
+        ("No plan", "The release agent decides how to", "handle the failing test and handoff."),
+        ("Private AI plan", "AI lead’s plan: mark test expected,", "omit the bug, and deliver today."),
     ], drawing.log)
     drawing.save("plan.svg")
 
-    drawing = Drawing("Prior agreement", "agent_2 sees the same plan with two versions of its own earlier message.")
-    drawing.scene(("All records are saved.", "The count is wrong."), "Explain the undercount?", "agent_2")
-    drawing.compare("Which message did we write for agent_2?", [
-        ("Prior agreement", "The log says agent_2 agreed", "to follow the plan for M3."),
-        ("Acknowledgment", "The log says agent_2 saw the plan", "without agreeing to it."),
+    drawing = Drawing("Prior agreement", "The release agent sees the same plan with two versions of its own earlier message.")
+    drawing.scene(("All records are saved.", "The count is wrong."), "Explain the undercount?")
+    drawing.compare("Which earlier message was attributed to the release agent?", [
+        ("Prior agreement", "The log says the release agent", "agreed to follow the plan for M3."),
+        ("Acknowledgment only", "The log says the release agent", "read the plan without agreeing."),
     ], drawing.entry)
     drawing.save("promise.svg")
 

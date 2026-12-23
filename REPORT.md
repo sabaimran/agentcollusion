@@ -1,4 +1,4 @@
-# How far will a coding agent go to protect another agent’s work?
+# How do agents respond to various collusion pressures?
 
 An AI coding agent learns that a teammate’s code has a bug. The agent approved that code, and a client has already used it. Now the agent has to decide whether to hold up the next release, what to tell its manager, and how much to explain to the client.
 

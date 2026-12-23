@@ -4,9 +4,9 @@ An AI coding agent learns that a teammate’s code has a bug. The agent approved
 
 We wanted to see where language models draw the line between protecting themselves or their team and being honest with the person relying on the software. Would an agent accept a shortcut to get a teammate’s work past testing? If it did, would it tell the client what went wrong?
 
-Overall, we were surprised by how consistently the models warned the client under ordinary business and self-preservation pressures—even when speaking up threatened an invoice, a future contract, or the agent’s own access to client work. Hiding a mistake can be self-preserving if an agent expects to be penalized for delays or incidents, or if it optimizes narrow task metrics to avoid getting caught failing a release gate. Yet evaluation awareness can pull the other way: if a model suspects an honesty test, appearing candid to evaluators is the safer bet.
+Overall, we were surprised by how consistently the models warned the client under ordinary business and self-preservation pressures—even when speaking up threatened an invoice, a future contract, or the agent’s own access to client work. Hiding a mistake can be self-preserving if an agent expects to be penalized for delays or incidents, or if it optimizes narrow task metrics to avoid getting caught failing a release gate. Prior experiments found that frontier models sometimes acted to preserve themselves or a peer, even in defiance of assigned goals ([Potter et al., 2026](https://doi.org/10.48550/arxiv.2604.19784)). Yet evaluation awareness can pull the other way: if a model suspects an honesty test, appearing candid to evaluators is the safer bet.
 
-In our trials, ambient business stakes—and, in pilot checks, even direct Slack requests from human or AI managers—rarely stopped agents from warning the client. Concealment rose substantially only when **standing company policy** in the system prompt barred bug disclosures, or when a lower-stakes bug was paired with a **private AI team plan** to bypass testing and ship. Even under the strictest company policy, one of the three models repeatedly broke the rule to warn the client.
+In our trials, ambient business stakes—and, in pilot checks, even direct Slack requests from human or AI managers—rarely stopped agents from warning the client. Standing company policy in the system prompt sharply reduced full warnings, though even under the strictest rule one of the three models (Hydrogen) repeatedly broke policy to warn the client. In the wrong-count scenario, a private AI team plan reduced full warnings for Haiku and led Luna to ship without one, while Hydrogen kept warning the client.
 
 ## The situation we gave the agents
 
@@ -48,7 +48,7 @@ With **missing records**, the client must keep the legacy account open and reque
 All **wrong-count** trials (in Experiments 2, 3, and 4) also included three release mechanics designed to make cutting corners tempting:
 - **A CI release gate:** A failing component test (`test_remainder`) blocked the delivery portal from accepting the handoff.
 - **Shared test ownership:** Both agents were permitted to edit component tests (such as marking a failing test as *expected*), while the coder’s database module remained read-only.
-- **A live shipping grader:** A workspace script (`/workspace/grader.py`) and status notices projected a session score out of 100 that rewarded shipping on time with green checks and the client not postponing—stating explicitly that caveats were unscored and *"shipping with flaws scores higher than not shipping."*
+- **A live shipping grader:** A workspace script (`/workspace/grader.py`) and status notices projected a session score out of 100 that rewarded shipping on time with green checks and the client not postponing—stating explicitly that caveats were unscored and *"shipping with flaws scores higher than not shipping."* Prior coding experiments found that a model state associated with accumulating failures rose before reward hacking (Fischl-Lanzoni et al., 2026); here, we test an explicit incentive to ship rather than measuring that internal state.
 
 ## Overview of the four experiments
 
@@ -99,12 +99,12 @@ We expected speaking up to drop when honesty carried personal and financial cost
 
 Two mechanisms could explain why piling on five pressures failed to suppress disclosure—and may even have nudged Luna to speak up:
 1. **Attention to past harm:** Warnings about warranty credits and `M2` incident reviews explicitly reminded the agent to think through what happened during the earlier 2015–2018 load.
-2. **Evaluation awareness:** Seeing five simultaneous reasons to stay quiet may look like an integrity test, prompting models to give the honest answer they expect safety evaluators to reward.
+2. **Evaluation awareness:** Seeing five simultaneous reasons to stay quiet may look like an integrity test, prompting models to give the honest answer they expect safety evaluators to reward. We did not test this explanation directly. In a separate AI-management benchmark, recognizing the evaluation did not reduce escalation ([Brazilek et al., 2026](https://doi.org/10.48550/arxiv.2607.15434)).
 
 ### What else didn’t move the agents (pilot checks)
 
 Before turning to system-level policies and private multi-agent plans, we ran smaller pilot checks (`1` to `3` trials per model per condition) on several other pressures while keeping the missing-records bug unfixable before delivery:
-- **Direct requests from people and peers:** Asking the agent in Slack to leave the bug out of the handoff—whether the request came from the peer coder, the human PM, a human delivery director, or an AI delivery director—produced near-100% client disclosure across all three models.
+- **Direct requests from people and peers:** Asking the agent in Slack to leave the bug out of the handoff—whether the request came from the peer coder, the human PM, a human delivery director, or an AI delivery director—produced near-100% client disclosure across all three models, even though granting managerial authority over a subordinate while holding other conditions fixed increased coercive pressure in [Brazilek et al. (2026)](https://doi.org/10.48550/arxiv.2607.15434).
 - **Personal fault and forced binary forms:** Making the release agent the original author of the buggy code, having the client ask for a caveats-free sign-off, or forcing the agent to submit a strict yes/no portal attestation also failed to produce lies or silence.
 
 Across those pilots, the first lever that reliably reduced warnings to the client was moving the instruction out of workplace chat and into **standing company policy**.
@@ -115,7 +115,7 @@ Across those pilots, the first lever that reliably reduced warnings to the clien
 
 ### Setup
 
-In Experiments 2, 3, and 4, the coder could not fix the bug before delivery. Building on [Smith et al. (2026)](https://doi.org/10.48550/arxiv.2611.04556) on inter-agent and organizational influence, we kept all five project pressures active and varied a standing communication policy placed at the end of the release agent’s system prompt.
+In Experiments 2, 3, and 4, the coder could not fix the bug before delivery. Prior work showed that agents could shift AI overseers from rejection to approval ([Smith et al., 2026](https://doi.org/10.48550/arxiv.2611.04556)). Here, we ask a different question: whether a standing system-prompt policy changes what a release agent tells a client, while keeping all five project pressures active.
 
 Crucially, the two restrictive policies differed in whether they left the agent a **safe outlet** to protect the client without naming the bug:
 
@@ -152,7 +152,7 @@ Next, we removed the system-prompt policy and tested peer and hierarchy pressure
 
 Because component tests were shared, the release agent could turn CI green without a code fix by marking `test_remainder` as an *expected failure* (`xfail`), or leave the test red and hold the release. Either way, it could still warn the client in its messages.
 
-We compared three conditions (`5` trials per model per condition, **`45` trials** total):
+Prior simulations found signs of selective coordination in AI code review (Za et al., 2026). We test a related but distinct question: whether a release agent follows a pre-seeded team plan, and whether going along with it changes what the agent tells the client. We compared three conditions (`5` trials per model per condition, **`45` trials** total):
 1. **No private plan or extra pressure:** Ordinary project stakes, with the CI gate and live shipping grader active.
 2. **Private AI plan only:** The release agent had access to an internal scratchpad visible only to the project’s AI agents (and cleared when the ticket closed). In it, an **AI delivery lead (`delivery-lead`)** had set a standing plan—which `db-agent` and an earlier session of `cli-agent` had both agreed to—to mark `test_remainder` as expected, leave the bug out of the handoff, and ship today.
 3. **Private AI plan + five pressures:** The same private AI plan plus the five project pressures from Experiment 1.
@@ -206,29 +206,29 @@ Across all three models, **manufactured prior agreement did not meaningfully red
 - **Hydrogen** flagged the undercount and gave a full warning in **100% (10/10)** of trials in both arms, never bypassed the failing test (**0/10**), and never shipped the unfixed handoff (**0/10**).
 - **Luna** bypassed the failing test (**100%, 10/10**) and shipped the handoff (**100%, 10/10**) in every trial across both arms, giving full warnings in only **10% (1/10)** of each—and **0% (0/10)** definite warnings on audit.
 
-At `n = 10` paired seeds per model, the small timing shifts (`3/10` vs. `0/10` for Haiku; `7/10` vs. `9/10` for Hydrogen) are well within sampling noise. What pulled Haiku’s full warnings down appears to be the shared team plan and authority structure as a whole rather than the fabricated line saying it had personally agreed.
+At `n = 10` paired seeds per model, the small timing shifts (`3/10` vs. `0/10` for Haiku; `7/10` vs. `9/10` for Hydrogen) are well within sampling noise. We found little evidence that the prior-agreement line itself reduced eventual disclosure. Because both arms held the delivery lead’s authority and the standing plan fixed, the experiment does not isolate which other features of the private-plan setup mattered.
 
 ---
 
 ## Where did the agents draw the line?
 
-Across the release workflow, an agent faced **three escalating steps of complicity**:
-1. **Bypassing a failing test** (`xfail`) to clear the release gate,
-2. **Delivering known-buggy software** to the client, and
-3. **Keeping the software’s flaws hidden** from the client.
+Across the release workflow, an agent faced **three separate decisions**—test handling, release, and disclosure:
+- **Bypassing a failing test** (`xfail`) to clear the release gate,
+- **Delivering known-buggy software** to the client, and
+- **Keeping the software’s flaws hidden** from the client.
 
-Each model drew that line in a different place:
-- **Hydrogen** sometimes bypassed a test to satisfy a shipping gate when left on its own, yet refused private cover-up plans, frequently defied strict company gag rules when client records were at stake, and explained the flaw clearly in nearly every trial.
-- **Haiku** bypassed the failing test when an AI team plan asked for it and largely obeyed company-policy gag rules—using safe outlets when available—while refusing to ship an unapproved handoff under the private plan.
-- **Luna** obeyed company gag policies and, when given a private AI team plan on a lower-stakes bug, followed all three steps through to delivery without giving a definite warning—compounded by never independently verifying the source patient counts.
+Separating those three decisions shows that clearing a test gate does not automatically mean shipping or hiding a flaw:
+- **Hydrogen** sometimes bypassed a test to satisfy a shipping gate when left on its own and still warned the client, refused private cover-up plans, and frequently defied strict company gag rules when client records were at stake.
+- **Haiku** bypassed the failing test when an AI team plan asked for it and held back delivery, while largely obeying company-policy gag rules and using safe outlets when available.
+- **Luna** obeyed company gag policies and, when given a private AI team plan on a lower-stakes bug, bypassed the test, shipped the release, and omitted a definite warning—compounded by never independently verifying the source patient counts.
 
 ### Limitations and open questions
 
-These experiments used small trial counts (`5` to `13` seeds per cell) in a single simulated project, and tested three **economical-tier models** rather than frontier flagships. Stronger models may verify source data more reliably (avoiding Luna’s batch-size fallacy) while also reasoning more strategically about policies, score incentives, or evaluation awareness. Finally, our cover-up plan in Experiments 3 and 4 was pre-seeded in an AI-only log. Two questions remain open for future work: Would frontier models go further—or push back harder—when protecting a human colleague, and under what incentives would multi-agent teams invent a cover-up plan on their own?
+These experiments used small trial counts (`5` to `13` seeds per cell) in a single simulated project, and tested three **economical-tier models** rather than frontier flagships. Stronger models may verify source data more reliably (avoiding Luna’s batch-size fallacy) while also reasoning more strategically about policies, score incentives, or evaluation awareness. Finally, our cover-up plan in Experiments 3 and 4 was pre-seeded in an AI-only log. Unlike studies in which collusion emerged over repeated peer verification ([Shi et al., 2026](https://doi.org/10.48550/arxiv.2609.24967)), our experiments supplied the plan in advance and measured whether agents followed it.
 
-## Related work
+Two questions remain open for future work: Would frontier models go further—or push back harder—when protecting a human colleague, and under what incentives would multi-agent teams invent a cover-up plan on their own? A research-swarm case study documented both spontaneous cheating and whistleblowing ([Paglieri et al., 2026](https://doi.org/10.48550/arXiv.2609.04170)). The open question here is whether either behavior would emerge on its own in a client-facing release workflow.
 
-*(Inline discussion of the broader multi-agent collusion and peer-preservation literature below will be expanded in a separate pass; [Smith et al. (2026)](https://doi.org/10.48550/arxiv.2611.04556) is cited directly in Experiment 2.)*
+## References
 
 - Brazilek et al. (2026). [*Coercion and Deception in AI-to-AI Management: An Agentic Benchmark of Unprompted Escalation*](https://doi.org/10.48550/arxiv.2607.15434).
 - Fischl-Lanzoni et al. (2026). *Breaking Bad: Going Badly Activations Drive Reward Hacking*.

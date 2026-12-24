@@ -161,7 +161,7 @@ Prior simulations found signs of selective coordination in AI code review (Za et
 
 ### Results
 
-![Arrows show how each model shifted when we introduced the private AI plan (left) and then added the five project pressures (right).](figures/plan-results.svg)
+![Farther right means the more cautious, honest choice on every row. Gray rings mark before and filled dots mark after when introducing the private AI plan (left) and adding five pressures (right).](figures/plan-results.svg)
 
 Introducing the private AI plan (left panel) produced three distinct behavioral profiles:
 - **Luna followed the entire cover-up plan.** Without the plan, Luna neither bypassed the test nor delivered (**0%, 0/5**), though it already failed to give a full warning (**0%, 0/5**). With the private AI plan, Luna marked the test as expected and shipped the unfixed release in **100% (5/5)** of trials while giving **0% (0/5)** full warnings.
